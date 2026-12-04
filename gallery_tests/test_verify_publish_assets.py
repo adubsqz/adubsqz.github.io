@@ -71,6 +71,27 @@ def _make_fake_logo(path: Path, *, fill: tuple[int, int, int, int]) -> None:
     im.save(path)
 
 
+def test_publish_assets_reject_polaroid_shaped_without_burn(tmp_path: Path, monkeypatch) -> None:
+    """Corner stickers alone must not satisfy the margin-logo heuristic."""
+    repo = _repo(tmp_path)
+    monkeypatch.chdir(repo)
+    monkeypatch.setenv("GALLERY_REPO_ROOT", str(repo))
+    monkeypatch.delenv("GALLERY_VERIFY_SKIP_WATERMARK", raising=False)
+    (repo / "src" / "gallery-manifest.json").write_text(
+        json.dumps({"about": [], "bw": ["polaroid.jpg"], "color": []}),
+        encoding="utf-8",
+    )
+    p = repo / "public/photos/still-life/bw/polaroid.jpg"
+    frame = Image.new("RGB", (500, 600), color=(235, 228, 210))
+    frame.paste(Image.new("RGB", (420, 420), color=(40, 60, 80)), (40, 40))
+    for x in range(30, 120):
+        for y in range(500, 580):
+            frame.putpixel((x, y), (200, 40, 40))
+    frame.save(p, quality=95)
+    errs = verify_publish_assets(repo)
+    assert any("watermark" in e.lower() for e in errs)
+
+
 def test_publish_assets_pass_after_polaroid_logo_burn(tmp_path: Path, monkeypatch) -> None:
     """Verify heuristic must accept margin-logo burn-in (no corner © plate)."""
     repo = _repo(tmp_path)
