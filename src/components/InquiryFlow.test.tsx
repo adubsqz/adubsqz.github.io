@@ -83,7 +83,7 @@ describe('Lightbox invoice flow (functional)', () => {
     expect(window.location.href).toContain(encodeURIComponent(fixturePhoto.id));
     expect(window.location.href).not.toMatch(/stripe/i);
     expect(screen.queryByText(/stripe/i)).not.toBeInTheDocument();
-    expect(await screen.findByText(/quote request sent/i)).toBeInTheDocument();
+    expect(await screen.findByText(/finish in your mail app/i)).toBeInTheDocument();
   });
 
   it('posts lightbox Request Invoice to Web3Forms when the access key is set', async () => {

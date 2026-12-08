@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Photo } from '../types';
-import { submitPrintInquiry } from '../inquireStatic';
+import { sentConfirmationHint, submitPrintInquiry, type PrintInquiryDelivery } from '../inquireStatic';
 import {
   defaultPrintSize,
   MORE_SIZING_OPTIONS_HINT,
@@ -44,6 +44,7 @@ export default function InquiryModal({ photo, initialNotes, onClose }: InquiryMo
   const [notes, setNotes] = useState(initialNotes ?? '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [submitDelivery, setSubmitDelivery] = useState<PrintInquiryDelivery | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,7 +60,7 @@ export default function InquiryModal({ photo, initialNotes, onClose }: InquiryMo
 
     try {
       const size = printSize === 'custom' ? customSize : printSize;
-      await submitPrintInquiry({
+      const delivery = await submitPrintInquiry({
         photo,
         name,
         email,
@@ -70,6 +71,7 @@ export default function InquiryModal({ photo, initialNotes, onClose }: InquiryMo
         printFinish,
         notes,
       });
+      setSubmitDelivery(delivery);
       setSubmitStatus('success');
     } catch (error) {
       console.error('Inquiry submission error:', error);
@@ -81,14 +83,27 @@ export default function InquiryModal({ photo, initialNotes, onClose }: InquiryMo
   };
 
   if (submitStatus === 'success') {
+    const mailtoHandoff = submitDelivery === 'mailto';
     return (
       <Dialog open onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="max-w-xl p-8">
           <div className="space-y-4 text-center">
-            <DialogTitle className="font-display text-2xl">Quote request sent</DialogTitle>
+            <DialogTitle className="font-display text-2xl">
+              {mailtoHandoff ? 'Finish in your mail app' : 'Quote request sent'}
+            </DialogTitle>
             <p className="text-sm leading-relaxed text-photo-muted">
-              Thanks — I&apos;ll reply by email with size options and an invoice. Keep an eye on{' '}
-              {email.trim() || 'your inbox'}.
+              {mailtoHandoff ? (
+                <>
+                  Your quote details are in a draft to {email.trim() || 'your email'}. Send that message so
+                  I receive the inquiry — then I&apos;ll reply with size options and an invoice.{' '}
+                  {sentConfirmationHint(email)}
+                </>
+              ) : (
+                <>
+                  Thanks — I&apos;ll reply by email with size options and an invoice. Keep an eye on{' '}
+                  {email.trim() || 'your inbox'}.
+                </>
+              )}
             </p>
             <Button type="button" onClick={onClose} className="min-h-11 px-6">
               Close

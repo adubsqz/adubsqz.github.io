@@ -87,7 +87,9 @@ describe('submitPrintInquiry', () => {
     stubLocation();
     const fetchMock = okFetch();
     vi.stubGlobal('fetch', fetchMock);
-    await submitPrintInquiry(payload({ company: 'Studio', notes: 'rush' }));
+    await expect(submitPrintInquiry(payload({ company: 'Studio', notes: 'rush' }))).resolves.toBe(
+      'remote',
+    );
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.web3forms.com/submit',
       expect.objectContaining({ method: 'POST' }),
@@ -105,7 +107,7 @@ describe('submitPrintInquiry', () => {
     const fetchMock = okFetch();
     vi.stubGlobal('fetch', fetchMock);
     stubLocation();
-    await submitPrintInquiry(payload());
+    await expect(submitPrintInquiry(payload())).resolves.toBe('mailto');
     expect(fetchMock).not.toHaveBeenCalled();
     expect(window.location.href).toContain('mailto:adubsqz@gmail.com');
     expect(ABOUT.contactEmail).toBe('adubsqz@gmail.com');
@@ -121,7 +123,7 @@ describe('submitPrintInquiry', () => {
       }),
     );
     stubLocation();
-    await submitPrintInquiry(payload());
+    await expect(submitPrintInquiry(payload())).resolves.toBe('mailto');
     expect(window.location.href).toContain('mailto:adubsqz@gmail.com');
   });
 
@@ -129,7 +131,9 @@ describe('submitPrintInquiry', () => {
     vi.stubEnv('VITE_WEB3FORMS_ACCESS_KEY', 'wk');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
     stubLocation();
-    await submitPrintInquiry(payload({ photo: { ...photo, alt: '' } }));
+    await expect(submitPrintInquiry(payload({ photo: { ...photo, alt: '' } }))).resolves.toBe(
+      'mailto',
+    );
     expect(window.location.href).toContain('mailto:adubsqz@gmail.com');
     expect(window.location.href).toContain(encodeURIComponent('Print inquiry: p1'));
   });
@@ -138,7 +142,7 @@ describe('submitPrintInquiry', () => {
     vi.stubEnv('VITE_WEB3FORMS_ACCESS_KEY', 'wk');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     stubLocation();
-    await submitPrintInquiry(payload());
+    await expect(submitPrintInquiry(payload())).resolves.toBe('mailto');
     expect(window.location.href).toContain('mailto:adubsqz@gmail.com');
   });
 });
