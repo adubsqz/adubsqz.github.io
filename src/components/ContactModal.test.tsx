@@ -84,9 +84,8 @@ describe('ContactModal', () => {
     const submitButton = screen.getByRole('button', { name: /send/i });
     await user.click(submitButton);
 
-    expect(await screen.findByText(/message sent/i)).toBeInTheDocument();
-    expect(screen.getByText(/check jane@example.com/i)).toBeInTheDocument();
-    expect(screen.queryByText(/check adubsqz@gmail.com/i)).not.toBeInTheDocument();
+    expect(await screen.findByText(/finish in your mail app/i)).toBeInTheDocument();
+    expect(screen.getByText(/send it so i receive your note/i)).toBeInTheDocument();
     expect(window.location.href).toContain('mailto:adubsqz@gmail.com');
     expect(window.location.href).toContain(ABOUT.contactEmail);
     expect(window.location.href).toContain('subject=');
