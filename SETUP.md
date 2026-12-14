@@ -6,7 +6,7 @@ Live shop: [adubs.site](https://adubs.site). Production is **GitHub Pages + Clou
 
 1. Visitor unlocks the lookbook with the client JWT gate (`src/galleryJwt.ts`).
 2. Lightbox **Request Invoice** or About **let's talk** opens a form.
-3. The browser submits via Web3Forms when `VITE_WEB3FORMS_ACCESS_KEY` is set, otherwise `mailto:adubsqz@gmail.com` (`src/inquireStatic.ts`). Mailto is also the fallback if Web3Forms fails so inquiries are never lost.
+3. The browser submits via Web3Forms when `VITE_WEB3FORMS_ACCESS_KEY` is set and `https://api.web3forms.com/submit` returns JSON `success: true`. Otherwise `src/inquireStatic.ts` navigates to `mailto:adubsqz@gmail.com`. The studio gets that message only if the visitor sends the draft.
 4. You quote off-site (Zelle / Venmo / PayPal Invoice). There is no Stripe checkout.
 
 `api/inquire.ts` and `api/auth.ts` are unused on Pages. `npm run dev` is the right local command.
@@ -19,7 +19,7 @@ FormSubmit is **not** used (it injects sponsor ads into notification emails). Us
 2. Add GitHub Actions secret `VITE_WEB3FORMS_ACCESS_KEY` (baked into Pages builds via `.github/workflows/pages.yml`).
 3. For local testing, put the same key in `.env.local` as `VITE_WEB3FORMS_ACCESS_KEY=…`.
 
-Without the key, the site still works: every inquiry falls back to `mailto:adubsqz@gmail.com`.
+Without the key, every inquiry opens the visitor's mail app with a draft to `adubsqz@gmail.com`.
 
 ## Environment variables
 
@@ -30,7 +30,7 @@ Create `.env.local` in the repo root when you need overrides. None of these are 
 | `VITE_WEB3FORMS_ACCESS_KEY` | Recommended | Public Web3Forms access key (safe for the browser). Actions secret of the same name for Pages builds |
 | `VITE_E2E` | Tests only | Set to `1` to skip the password gate in Playwright |
 | `VITE_CF_BEACON_TOKEN` | No | Cloudflare Web Analytics beacon; GitHub Actions secret of the same name for Pages builds |
-| `VITE_EDGE_PHOTO_GATE` | No | Set to `1` (Actions secret + local) so the SPA unlocks the photo-gate cookie after orange-cloud |
+| `VITE_EDGE_PHOTO_GATE` | No | Set to `1` (Actions secret) so the Pages build POSTs `/api/gate-unlock` after the lookbook JWT. The lookbook still opens when that POST fails. See [hosting/AUTOMATION.md](./hosting/AUTOMATION.md) |
 | `GALLERY_PHOTO_PROMPT` | Gallery CLI only | Absolute path to the `photo-prompt` binary |
 | `GALLERY_ORIGINALS` | Backfill only | Override `~/photography/originals` when recording scan pixels |
 
@@ -64,11 +64,17 @@ If `www.adubs.site` shows a TLS error, add `www` on the Pages custom-domain scre
 
 ## Troubleshooting
 
-**Form did not reach the inbox?**
+**Form said it sent, but the studio inbox is empty?**
 
-- Confirm `VITE_WEB3FORMS_ACCESS_KEY` is set as a GitHub Actions secret and that a Pages rebuild ran after adding it
-- Check the visitor confirmation copy points at *their* inbox
-- Mailto fallback opens the visitor’s mail app; that is expected when the key is missing or remote POST fails
+- Web3Forms counts as delivered only when `POST https://api.web3forms.com/submit` returns JSON `success: true` (`remoteSucceeded` in `src/inquireStatic.ts`). A missing `VITE_WEB3FORMS_ACCESS_KEY`, a blocked request, or any other body falls through to `mailto:adubsqz@gmail.com` via `window.location.href`.
+- `submitPrintInquiry` and `submitContactMessage` both return `void` after that handoff. **Request Invoice** then shows "Quote request sent" and promises an email reply. **Contact** shows "Message sent" and `sentConfirmationHint`, which tells the visitor to check *their* inbox.
+- The studio receives the message only after the visitor sends the draft. Dismissing the composer or closing the sheet ends the attempt.
+- Confirm the Actions secret and that a Pages build ran after it was set. In DevTools, a remote send is the Web3Forms call; a mailto attempt navigates to `mailto:`.
+
+**Lookbook opens and every photo is 403?**
+
+- The Pages build has `VITE_EDGE_PHOTO_GATE=1`, and the photo-gate Worker is rejecting `/photos/*` because the `adubs_gate` cookie was not set.
+- `unlockEdgePhotoGate` ignores the unlock status, so a correct password still opens the lookbook. In DevTools, `POST /api/gate-unlock` should be **200** with `Set-Cookie`. **400**, **403**, **405**, or **503** means no cookie. See [hosting/AUTOMATION.md](./hosting/AUTOMATION.md).
 
 **Password gate in e2e?**
 

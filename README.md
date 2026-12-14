@@ -29,7 +29,9 @@ Inquiries go from the browser through Web3Forms when `VITE_WEB3FORMS_ACCESS_KEY`
 
 ### Password gate
 
-The live lookbook uses a **client JWT** in `localStorage` (`src/galleryJwt.ts`), not a Vercel cookie. Visitors type the lookbook password, get a 30-day signed token, and re-enter when it expires. Share the password in Instagram Stories/DMs (or on cards), not in the Instagram bio. The UI never prints the password; the gate links to [Instagram @adubsqz](https://www.instagram.com/adubsqz/) in a new tab.
+The live lookbook uses a **client JWT** in `localStorage` (`src/galleryJwt.ts`, key `adubsqz.gallery.jwt.v2`), not a Vercel cookie. Visitors type the lookbook password, get a 30-day signed token, and re-enter when it expires. Share the password in Instagram Stories/DMs (or on cards), not in the Instagram bio. The UI never prints the password; the gate links to [Instagram @adubsqz](https://www.instagram.com/adubsqz/) in a new tab.
+
+When the Pages build sets `VITE_EDGE_PHOTO_GATE` to `1`, unlock also POSTs `/api/gate-unlock` so the photo-gate Worker can set the HttpOnly `adubs_gate` cookie. `src/edgeGate.ts` ignores the HTTP status and swallows network errors, and `PasswordGate` still opens the lookbook. If the Worker is enforcing, gallery images then return **403** until that cookie exists. Failure table: [hosting/AUTOMATION.md](./hosting/AUTOMATION.md).
 
 `VITE_E2E=1` skips the gate for Playwright. Do not put `GALLERY_PASSWORD` / `GALLERY_AUTH_SECRET` in README as if they were the Pages runtime — those names belong to the unused Vercel `/api/auth` path.
 
