@@ -66,9 +66,27 @@ describe('edgeGate', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('swallows network errors so SPA unlock still proceeds', async () => {
+  it('returns false on network errors when edge gate is enabled', async () => {
     vi.stubEnv('VITE_EDGE_PHOTO_GATE', '1');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
-    await expect(unlockEdgePhotoGate('lookbook')).resolves.toBeUndefined();
+    await expect(unlockEdgePhotoGate('lookbook')).resolves.toBe(false);
+  });
+
+  it('returns false when gate-unlock responds non-2xx', async () => {
+    vi.stubEnv('VITE_EDGE_PHOTO_GATE', '1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('Forbidden', { status: 403 })),
+    );
+    await expect(unlockEdgePhotoGate('lookbook')).resolves.toBe(false);
+  });
+
+  it('returns true when gate-unlock succeeds', async () => {
+    vi.stubEnv('VITE_EDGE_PHOTO_GATE', '1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 })),
+    );
+    await expect(unlockEdgePhotoGate('lookbook')).resolves.toBe(true);
   });
 });

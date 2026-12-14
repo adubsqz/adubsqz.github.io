@@ -151,4 +151,42 @@ describe('PasswordGate', () => {
     expect(await screen.findByLabelText(/password/i)).toBeInTheDocument();
     expect(screen.queryByText('gallery')).not.toBeInTheDocument();
   });
+
+  it('does not unlock when edge gate-unlock fails after correct password', async () => {
+    vi.stubEnv('VITE_EDGE_PHOTO_GATE', '1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('Forbidden', { status: 403 })),
+    );
+    const user = userEvent.setup();
+    render(
+      <PasswordGate>
+        <p>gallery</p>
+      </PasswordGate>,
+    );
+    const field = await screen.findByLabelText(/password/i);
+    await user.type(field, 'sqz');
+    await user.click(screen.getByRole('button', { name: /enter lookbook/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/photos are still locked/i);
+    expect(screen.queryByText('gallery')).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('adubsqz.gallery.jwt.v2')).toBeNull();
+  });
+
+  it('re-shows the gate when a stored JWT cannot unlock the edge photo cookie', async () => {
+    vi.stubEnv('VITE_EDGE_PHOTO_GATE', '1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('Forbidden', { status: 403 })),
+    );
+    const token = await mintGalleryJwt('sqz');
+    writeStoredGalleryJwt(token!);
+    render(
+      <PasswordGate>
+        <p>gallery</p>
+      </PasswordGate>,
+    );
+    expect(await screen.findByLabelText(/password/i)).toBeInTheDocument();
+    expect(screen.queryByText('gallery')).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('adubsqz.gallery.jwt.v2')).toBeNull();
+  });
 });

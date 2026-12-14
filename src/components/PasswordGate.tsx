@@ -38,13 +38,18 @@ export default function PasswordGate({ children }: PasswordGateProps) {
     let cancelled = false;
     void hasValidGallerySession().then(async (ok) => {
       if (cancelled) return;
-      if (ok) {
+      let sessionOk = ok;
+      if (sessionOk) {
         // Session restore has no password — mint edge cookie via lookbook JWT.
         const jwt = readStoredGalleryJwt();
-        if (jwt) await unlockEdgePhotoGate({ jwt });
+        const edgeOk = jwt ? await unlockEdgePhotoGate({ jwt }) : false;
+        if (!edgeOk) {
+          clearStoredGalleryJwt();
+          sessionOk = false;
+        }
       }
       if (cancelled) return;
-      setUnlocked(ok);
+      setUnlocked(sessionOk);
       setReady(true);
     });
     return () => {
@@ -94,8 +99,12 @@ export default function PasswordGate({ children }: PasswordGateProps) {
         setError('Incorrect password.');
         return;
       }
+      const edgeOk = await unlockEdgePhotoGate({ password, jwt: token });
+      if (!edgeOk) {
+        setError('Photos are still locked. Try again in a moment.');
+        return;
+      }
       writeStoredGalleryJwt(token);
-      await unlockEdgePhotoGate({ password, jwt: token });
       setPassword('');
       setUnlocked(true);
     } catch {
