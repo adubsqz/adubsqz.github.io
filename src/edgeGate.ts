@@ -17,10 +17,11 @@ export function edgePhotoGateEnabled(): boolean {
 
 /**
  * POST to /api/gate-unlock so the Worker can set the signed adubs_gate cookie.
- * Soft-fails: SPA unlock must not depend on edge.
+ * When `VITE_EDGE_PHOTO_GATE=1`, returns false unless unlock succeeds (2xx) so the
+ * SPA does not render a lookbook whose /photos/* bytes are still 403.
  */
-export async function unlockEdgePhotoGate(payload: EdgeUnlockPayload | string): Promise<void> {
-  if (!edgePhotoGateEnabled()) return;
+export async function unlockEdgePhotoGate(payload: EdgeUnlockPayload | string): Promise<boolean> {
+  if (!edgePhotoGateEnabled()) return true;
 
   const body =
     typeof payload === 'string'
@@ -30,16 +31,17 @@ export async function unlockEdgePhotoGate(payload: EdgeUnlockPayload | string): 
           ...(payload.jwt ? { jwt: payload.jwt } : {}),
         };
 
-  if (!('password' in body) && !('jwt' in body)) return;
+  if (!('password' in body) && !('jwt' in body)) return false;
 
   try {
-    await fetch('/api/gate-unlock', {
+    const res = await fetch('/api/gate-unlock', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(body),
       credentials: 'same-origin',
     });
+    return res.ok;
   } catch {
-    // Worker may be undeployed or offline; local JWT still unlocks the UI.
+    return false;
   }
 }
