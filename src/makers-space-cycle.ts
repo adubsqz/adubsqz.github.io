@@ -9,7 +9,7 @@ const DAY1_SEAT_SET = new Set<string>(DAY1_SEATS);
 
 /**
  * Fixed rotation list: opening seven, then contact-sheet order minus day-1
- * seats, then brass_trojan. No mid-cycle repeats.
+ * seats, then the cycle closer. No mid-cycle repeats.
  *
  * Trims the mid section so total length stays divisible by {@link SEATS_PER_DAY}
  * as the Portfolio sheet grows — leftover mid frames stay on Portfolio only.
