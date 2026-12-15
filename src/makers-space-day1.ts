@@ -22,7 +22,8 @@ export const DAY1_SHEET_PATHS = [
   'people/bench-dog-waterfront.jpg',
 ] as const;
 
-export const CYCLE_CLOSER_PATH = 'people/brass_trojan.jpg';
+/** Subway Trojan Horns still (published as trojan-horns-exit-34; legacy basename brass_trojan). */
+export const CYCLE_CLOSER_PATH = 'people/trojan-horns-exit-34.jpg';
 
 /** Seats shown each calendar day. Cycle length/days grow with the sheet. */
 export const SEATS_PER_DAY = 7;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import galleryManifest from './gallery-manifest.json';
 import { COLLECTIONS } from './data';
 import { arrangeContactSheet, stillLifePathFromSrc } from './gallery-sheet-order';
 import {
@@ -9,6 +10,25 @@ import {
   SEATS_PER_DAY,
 } from './makers-space-day1';
 import { buildMakersSpaceCycle, cycleDays, windowForDay } from './makers-space-cycle';
+
+function manifestStillLifePaths(): Set<string> {
+  const paths = new Set<string>();
+  for (const [category, rows] of Object.entries(galleryManifest)) {
+    if (category === 'about' || !Array.isArray(rows)) continue;
+    for (const row of rows) {
+      const entry = typeof row === 'string' ? row : row.path;
+      const normalized = entry.trim().replace(/^\/+/, '');
+      if (!normalized) continue;
+      if (normalized.includes('/')) paths.add(normalized);
+      else if (category === 'bw' || category === 'color' || category === 'redscale' || category === 'people') {
+        paths.add(`${category}/${normalized}`);
+      } else {
+        paths.add(normalized);
+      }
+    }
+  }
+  return paths;
+}
 
 describe('makers-space fixed cycle', () => {
   const sheetPaths = arrangeContactSheet(COLLECTIONS).map((photo) =>
@@ -24,7 +44,7 @@ describe('makers-space fixed cycle', () => {
     expect(DAY1_SEATS[6]).toBe('shooks_run/drawn_tutor.jpg');
   });
 
-  it('builds day1, then sheet without day1 seats, then brass_trojan — length divisible by 7', () => {
+  it('builds day1, then sheet without day1 seats, then cycle closer — length divisible by 7', () => {
     const cycle = buildMakersSpaceCycle(sheetPaths);
     const days = cycleDays(cycle);
 
@@ -60,11 +80,19 @@ describe('makers-space fixed cycle', () => {
     expect(windowForDay(cycle, -(days - 1))).toEqual(windowForDay(cycle, 1));
   });
 
-  it('keeps brass_trojan only once even if it already appears on the sheet list', () => {
+  it('keeps the cycle closer only once even if it already appears on the sheet list', () => {
     const withCloser = [...sheetPaths, CYCLE_CLOSER_PATH];
     const cycle = buildMakersSpaceCycle(withCloser);
     expect(cycle.filter((path) => path === CYCLE_CLOSER_PATH)).toHaveLength(1);
     expect(cycle.at(-1)).toBe(CYCLE_CLOSER_PATH);
     expect(cycle.length % SEATS_PER_DAY).toBe(0);
+  });
+
+  it('uses only manifest-listed still-life paths', () => {
+    const published = manifestStillLifePaths();
+    const cycle = buildMakersSpaceCycle(sheetPaths);
+    for (const path of cycle) {
+      expect(published.has(path), `missing publish for cycle path ${path}`).toBe(true);
+    }
   });
 });
