@@ -55,12 +55,12 @@ GitHub Actions does not send real mail. Unit tests mock Web3Forms / mailto.
 
 ## DNS / www TLS
 
-1. Cloudflare DNS for `adubs.site` — DNS-only (grey cloud) for GitHub Pages records
-2. Apex A records to GitHub Pages IPs; `www` CNAME to `adubsqz.github.io`
-3. GitHub Pages custom domain: **both** `adubs.site` and `www.adubs.site`
-4. Enforce HTTPS after GitHub issues the certificate
+1. Cloudflare DNS for `adubs.site` — apex A records to GitHub Pages IPs and `www` CNAME to `adubsqz.github.io`, both **proxied (orange cloud)**
+2. Cloudflare SSL/TLS pinned to **Full** (Automatic SSL/TLS off). The GitHub origin certificate lapsed 2026-12-09 and cannot renew while proxied; Full (strict) would 526, Flexible would loop
+3. GitHub Pages custom domain `adubs.site`; GitHub serves the `www` → apex 301 through the proxy
+4. `npm run hosting:verify-edge` checks the live edge; the **Edge monitor** Action runs it daily
 
-If `www.adubs.site` shows a TLS error, add `www` on the Pages custom-domain screen.
+If `www.adubs.site` shows a TLS error, the `www` record has fallen back to DNS-only. See [hosting/AUTOMATION.md](./hosting/AUTOMATION.md).
 
 ## Troubleshooting
 

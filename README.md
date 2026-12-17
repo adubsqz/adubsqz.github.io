@@ -19,7 +19,7 @@ Photo-specific terms on the deployed site live in the lookbook UI (rights / lice
 These terms are asserted to crawlers by `public/robots.txt` (Content Signals) and
 `public/.well-known/tdmrep.json` (EU Article 4 opt-out). Those are stated preferences, not
 enforcement — see [docs/ai-crawler-controls.md](./docs/ai-crawler-controls.md) for what
-actually blocks non-compliant AI crawlers and why it is not active yet.
+actually blocks non-compliant AI crawlers at the Cloudflare edge.
 
 ## Runtime (read this first)
 
@@ -35,16 +35,11 @@ The live lookbook uses a **client JWT** in `localStorage` (`src/galleryJwt.ts`),
 
 ### www TLS
 
-GitHub Pages custom domain must list **both** `adubs.site` and `www.adubs.site`. Apex A/AAAA → GitHub Pages IPs; `www` CNAME → `adubsqz.github.io`. Cloudflare DNS should be DNS-only (grey cloud) for those records until you intentionally proxy. Enforce HTTPS in the Pages settings after GitHub issues the cert. If `www` shows a certificate error, the Pages custom-domain list is incomplete.
+Apex A/AAAA → GitHub Pages IPs; `www` CNAME → `adubsqz.github.io`. Both records are **proxied (orange cloud)** through Cloudflare, so visitors get Cloudflare's Universal SSL certificate (`adubs.site` + `*.adubs.site`) and `www` 301s to the apex. GitHub can no longer renew its own origin certificate while proxied (it lapsed 2026-12-09), so Cloudflare SSL/TLS must stay pinned to **Full** — not Full (strict), not Flexible. Details and the Cloudflare Pages exit: [docs/ai-crawler-controls.md](./docs/ai-crawler-controls.md#the-certificate-hazard). The daily **Edge monitor** workflow (`.github/workflows/edge-monitor.yml`) runs `hosting:verify-edge` against production.
 
 ### Analytics
 
 Cloudflare Web Analytics (not GoatCounter, not Vercel Speed Insights). Create a beacon token for `adubs.site`, put it in GitHub Actions secret `VITE_CF_BEACON_TOKEN`, and it is baked in at `npm run build` via `.github/workflows/pages.yml`. Locally, set `VITE_CF_BEACON_TOKEN` in `.env.local`. Empty token means no beacon.
-
-These terms are asserted to crawlers by `public/robots.txt` (Content Signals) and
-`public/.well-known/tdmrep.json` (EU Article 4 opt-out). Those are stated preferences, not
-enforcement — see [docs/ai-crawler-controls.md](./docs/ai-crawler-controls.md) for what
-actually blocks non-compliant AI crawlers and why it is not active yet.
 
 ## Development
 

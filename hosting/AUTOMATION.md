@@ -10,7 +10,8 @@ Full TLS / proxy hazard context: [docs/ai-crawler-controls.md](../docs/ai-crawle
 
 1. Cloudflare API token (`CLOUDFLARE_API_TOKEN`) with zone-scoped permissions for
    `adubs.site` — see error text from `npm run hosting:orange-cloud`.
-2. Confirm GitHub Pages HTTPS is healthy **while still grey-clouded**.
+2. ~~Confirm GitHub Pages HTTPS is healthy while still grey-clouded.~~ Done: the zone is
+   proxied as of 2026-11 and the GitHub origin certificate lapsed 2026-12-09 — keep SSL/TLS on **Full**.
 3. For Part 3: Wrangler login (`npx wrangler login`) and secrets set once:
 
 ```bash
@@ -137,6 +138,18 @@ curl -sI https://adubs.site/photos/still-life/color/cheers.jpg   # 403 after Wor
 # unlock in browser, then:
 curl -sI -b 'adubs_gate=…' https://adubs.site/photos/still-life/color/cheers.jpg
 ```
+
+### Edge monitor (scheduled)
+
+[`.github/workflows/edge-monitor.yml`](../.github/workflows/edge-monitor.yml) runs
+`diagnose-edge` + `verify-edge` daily (14:17 UTC) and on **Actions → Edge monitor → Run
+workflow**. No secrets. A red run means the apex, `www` redirect, sample photo,
+`robots.txt`, or `tdmrep.json` broke. GitHub emails workflow failures to the repo owner by
+default for scheduled runs.
+
+After the photo-gate Worker is live, add the repository **variable** (not secret)
+`HOSTING_VERIFY_EXPECT_PHOTO_403=1` so a public 200 on `/photos/*` or a non-Worker
+`/api/gate-unlock` also fails the monitor.
 
 ## Rollback notes
 
