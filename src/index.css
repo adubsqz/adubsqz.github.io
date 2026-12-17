@@ -177,8 +177,32 @@ body {
 
 .site-nav {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 1.25rem;
+  gap: 0.65rem 0.9rem;
+}
+
+@media (min-width: 640px) {
+  .site-nav {
+    gap: 1.25rem;
+  }
+}
+
+.lab-on-grain {
+  color: #1a1714;
+}
+
+.lab-intro {
+  max-width: 36rem;
+}
+
+.lab-entry {
+  margin: 0;
+}
+
+.lab-entry__meta [data-status='under-construction'] {
+  color: #a63c32;
 }
 
 html {

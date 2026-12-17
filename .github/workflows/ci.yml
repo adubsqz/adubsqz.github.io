@@ -34,6 +34,9 @@ jobs:
       - name: Run integration tests (90% coverage)
         run: npm run test:integration
 
+      - name: Run Lab coverage gate (98%)
+        run: npm run test:lab
+
       - name: Setup Python for gallery tooling
         uses: actions/setup-python@v5
         with:

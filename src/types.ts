@@ -1,4 +1,4 @@
-export type PageView = 'gallery' | 'portfolio' | 'about';
+export type PageView = 'gallery' | 'portfolio' | 'about' | 'lab';
 
 export interface Photo {
   id: string;

@@ -1,14 +1,16 @@
 import { test, expect } from '@playwright/test';
 import { SITE_HOST } from '../src/site';
+import { waitForLabMeltSettled } from './labNav';
 
 test.describe('site', () => {
-  test('work horseshoe, portfolio sheet, about grain, and contact', async ({ page }) => {
+  test('work horseshoe, portfolio sheet, about grain, lab melt, and contact', async ({ page }) => {
     await page.goto('/');
 
     await expect(page.getByRole('button', { name: /^gallery$/i })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'adubsqz' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^work$/i })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: /^portfolio$/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^lab$/i })).toBeVisible();
     await expect(page.getByTestId('makers-space')).toHaveAttribute('data-ground', 'grain-paper');
     await expect(page.getByTestId('makers-seat')).toHaveCount(7);
 
@@ -59,7 +61,21 @@ test.describe('site', () => {
     await page.getByRole('button', { name: /cancel/i }).click();
     await expect(page.getByRole('dialog', { name: /contact/i })).toHaveCount(0);
 
+    await page.getByRole('button', { name: /^lab$/i }).click();
+    await expect(page.getByRole('button', { name: /^lab$/i })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('region', { name: /^lab$/i })).toBeVisible();
+    await waitForLabMeltSettled(page);
+    await expect(page.getByTestId('lab-view')).toHaveClass(/lab-on-grain/);
+    await expect(page.getByRole('heading', { level: 2, name: /^lab$/i })).toBeVisible();
+    await expect(page.getByTestId('lab-post-suitcase-speaker')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /suitcase speaker/i })).toBeVisible();
+    await expect(page.getByText(/portable amp built into a trunk/i)).toBeVisible();
+    await expect(page.locator('[data-status="under-construction"]')).toHaveText('Under construction');
+    await expect(page.getByText(/rights reserved/i)).toBeVisible();
+    await expect(page.getByLabel(/password/i)).toHaveCount(0);
+
     await page.getByRole('button', { name: /^work$/i }).click();
+    await waitForLabMeltSettled(page);
     await expect(page.getByTestId('makers-seat')).toHaveCount(7);
   });
 });

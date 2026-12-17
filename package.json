@@ -13,6 +13,7 @@
     "test:run": "vitest run",
     "test:unit": "vitest run --config vitest.unit.config.ts --coverage",
     "test:integration": "vitest run --config vitest.integration.config.ts --coverage",
+    "test:lab": "vitest run --config vitest.lab.config.ts --coverage",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "node playwright-cli.mjs test",
     "test:e2e:load": "node playwright-cli.mjs test e2e/load.spec.ts e2e/gallery-layout.spec.ts",
@@ -36,9 +37,11 @@
     "gallery:backfill-master-size": "bash -c 'if [ -x .venv-gallery/bin/python ]; then exec .venv-gallery/bin/python gallery_tests/backfill_master_size.py \"$@\"; else exec python3 gallery_tests/backfill_master_size.py \"$@\"; fi' --"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@radix-ui/react-dialog": "^1.1.15",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "gsap": "^3.15.1",
     "playwright-cli": "^0.262.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",

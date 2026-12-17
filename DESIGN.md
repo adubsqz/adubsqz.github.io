@@ -12,7 +12,8 @@
 |---|---|
 | Password gate | Ink + still collage; hero `adubsqz` logo (white on ink) |
 | Work | Grain paper; horseshoe of seven; black logo; daily rotation |
-| About | Ink world; NYC collage as lit proof plate; film-first voice |
+| About | Grain; XL logo; film-first voice |
+| Lab | Grain; melt-in notebook of non-photo builds (blog entries) |
 | Inquiry / contact | Operate sheets on paper tokens; brick CTA at desire peak |
 
 ## Photo layout (Work)
