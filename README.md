@@ -2,6 +2,10 @@
 
 Live site: [adubs.site](https://adubs.site) (GitHub Pages).
 
+**Outreach leads (working list):** Project Library CSV — open later from Cursor Project store  
+`docs/outreach-leads.csv` (same Project as this site). Templates + ranking context: `docs/outreach-leads.md`.  
+Google Sheets was skipped (OAuth declined); import the CSV into Sheets manually if you want a live sheet.
+
 ## License and use restrictions
 
 Copyright © 2026 Alexander Ames. All rights reserved.
