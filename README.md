@@ -37,9 +37,17 @@ The live lookbook uses a **client JWT** in `localStorage` (`src/galleryJwt.ts`),
 
 Apex A/AAAA → GitHub Pages IPs; `www` CNAME → `adubsqz.github.io`. Both records are **proxied (orange cloud)** through Cloudflare, so visitors get Cloudflare's Universal SSL certificate (`adubs.site` + `*.adubs.site`) and `www` 301s to the apex. GitHub can no longer renew its own origin certificate while proxied (it lapsed 2026-12-09), so Cloudflare SSL/TLS must stay pinned to **Full** — not Full (strict), not Flexible. Details and the Cloudflare Pages exit: [docs/ai-crawler-controls.md](./docs/ai-crawler-controls.md#the-certificate-hazard). The daily **Edge monitor** workflow (`.github/workflows/edge-monitor.yml`) runs `hosting:verify-edge` against production.
 
-### Analytics
+### Analytics + performance (visits / Core Web Vitals)
 
-Cloudflare Web Analytics (not GoatCounter, not Vercel Speed Insights). Create a beacon token for `adubs.site`, put it in GitHub Actions secret `VITE_CF_BEACON_TOKEN`, and it is baked in at `npm run build` via `.github/workflows/pages.yml`. Locally, set `VITE_CF_BEACON_TOKEN` in `.env.local`. Empty token means no beacon.
+**Use Cloudflare Web Analytics** (already wired) — not GoatCounter, not Vercel Speed Insights, and not a self-hosted OpenTelemetry collector for this static Pages shop.
+
+- The live build already bakes `VITE_CF_BEACON_TOKEN` into the SPA and loads `beacon.min.js` after idle. That beacon reports **visits, page views, page load time, and Core Web Vitals** (LCP / INP / CLS) without cookies.
+- Dashboard: [Cloudflare → Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics) → site `adubs.site`. Orange-cloud zones also show edge analytics under the zone **Analytics** tab.
+- Empty `VITE_CF_BEACON_TOKEN` (GitHub Actions secret / `.env.local`) means **no beacon** and no RUM visits — check the secret if the dashboard stays empty.
+- Password gate still allows the beacon (it mounts in `main.tsx` before unlock). Low visit counts usually mean few unlocked sessions, not a missing SDK.
+- **OpenTelemetry:** great for apps with a backend/collector. For this GitHub Pages + Cloudflare SPA, CF Web Analytics already ships the open `web-vitals` RUM path; adding browser OTel would need a separate collector/endpoint and would not replace CF visit charts.
+
+Horseshoe **grid** images load `/photos/sheet/` thumbs; lightbox still uses full `/photos/still-life/` publishes (mobile bandwidth).
 
 ## Development
 
