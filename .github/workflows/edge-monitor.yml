@@ -1,0 +1,45 @@
+# Daily read-only check of the live adubs.site edge (Cloudflare in front of GitHub Pages).
+# Fails loudly when the apex, www redirect, sample photo, robots.txt or tdmrep.json break.
+# No secrets needed: public HEAD/GET requests + dig.
+#
+# Photo-gate strictness is opt-in via the repository variable (not secret)
+# HOSTING_VERIFY_EXPECT_PHOTO_403=1 (Settings → Secrets and variables → Actions → Variables).
+# Set it once the Worker is live so a public 200 on /photos/* fails the run.
+
+name: Edge monitor
+
+on:
+  schedule:
+    - cron: '17 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edge-monitor
+  cancel-in-progress: true
+
+jobs:
+  verify-edge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dig
+        run: command -v dig || (sudo apt-get update && sudo apt-get install -y dnsutils)
+
+      - name: Diagnose edge
+        run: node hosting/diagnose-edge.mjs
+
+      - name: Verify edge
+        env:
+          HOSTING_VERIFY_EXPECT_PHOTO_403: ${{ vars.HOSTING_VERIFY_EXPECT_PHOTO_403 }}
+        run: node hosting/verify-edge.mjs

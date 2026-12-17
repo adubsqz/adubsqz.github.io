@@ -93,6 +93,18 @@ async function main() {
     failures += 1;
   }
 
+  const tdm = await fetch(`${APEX}/.well-known/tdmrep.json`);
+  const tdmText = await tdm.text();
+  if (!flag(tdm.ok && /"tdm-reservation"\s*:\s*1/.test(tdmText), 'tdmrep.json tdm-reservation')) {
+    failures += 1;
+  }
+
+  // Edge-only headers (Transform Rules / HSTS); informational until configured.
+  for (const name of ['x-robots-tag', 'tdm-reservation', 'strict-transport-security', 'x-content-type-options']) {
+    const value = apex.headers[name];
+    console.log(`${value ? 'OK ' : '-- '} header ${name}${value ? ` — ${value}` : ' — not set (informational)'}`);
+  }
+
   // Probe unlock: Worker returns 401/403/503; Pages origin usually 404/405 HTML.
   try {
     const unlock = await fetch(`${APEX}/api/gate-unlock`, {
