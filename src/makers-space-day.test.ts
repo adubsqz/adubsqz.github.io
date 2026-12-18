@@ -28,4 +28,10 @@ describe('makers-space day window', () => {
       '/photos/sheet/color/driftwood-in-the-wash.jpg?v=makers-1',
     );
   });
+
+  it('normalizes .JPG manifest paths to lowercase .jpg sheet thumbs', () => {
+    expect(sheetUrl('bw/30570008-kiln.JPG')).toBe(
+      '/photos/sheet/bw/30570008-kiln.jpg?v=makers-1',
+    );
+  });
 });
