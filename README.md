@@ -29,7 +29,9 @@ Inquiries go from the browser through Web3Forms when `VITE_WEB3FORMS_ACCESS_KEY`
 
 ### Password gate
 
-The live lookbook uses a **client JWT** in `localStorage` (`src/galleryJwt.ts`), not a Vercel cookie. Visitors type the lookbook password, get a 30-day signed token, and re-enter when it expires. Share the password in Instagram Stories/DMs (or on cards), not in the Instagram bio. The UI never prints the password; the gate links to [Instagram @adubsqz](https://www.instagram.com/adubsqz/) in a new tab.
+The live lookbook uses a **client JWT** in `localStorage` (`src/galleryJwt.ts`, key `adubsqz.gallery.jwt.v2`), not a Vercel cookie. Visitors type the lookbook password, get a 30-day signed token, and re-enter when it expires. Share the password in Instagram Stories/DMs (or on cards), not in the Instagram bio. The UI never prints the password; the gate links to [Instagram @adubsqz](https://www.instagram.com/adubsqz/) in a new tab.
+
+When the Pages build sets `VITE_EDGE_PHOTO_GATE` to `1`, unlock also POSTs `/api/gate-unlock` so the photo-gate Worker can set the HttpOnly `adubs_gate` cookie. `PasswordGate` opens the lookbook as soon as the local JWT is valid and does not wait on that POST. `src/edgeGate.ts` ignores the HTTP status and swallows network errors. If the Worker is enforcing, gallery images then return **403** until the cookie exists. Failure table: [hosting/AUTOMATION.md](./hosting/AUTOMATION.md).
 
 `VITE_E2E=1` skips the gate for Playwright. Do not put `GALLERY_PASSWORD` / `GALLERY_AUTH_SECRET` in README as if they were the Pages runtime — those names belong to the unused Vercel `/api/auth` path.
 
@@ -47,7 +49,7 @@ Apex A/AAAA → GitHub Pages IPs; `www` CNAME → `adubsqz.github.io`. Both reco
 - Password gate still allows the beacon (it mounts in `main.tsx` before unlock). Low visit counts usually mean few unlocked sessions, not a missing SDK.
 - **OpenTelemetry:** great for apps with a backend/collector. For this GitHub Pages + Cloudflare SPA, CF Web Analytics already ships the open `web-vitals` RUM path; adding browser OTel would need a separate collector/endpoint and would not replace CF visit charts.
 
-Horseshoe **grid** images load `/photos/sheet/` thumbs; lightbox still uses full `/photos/still-life/` publishes (mobile bandwidth).
+Horseshoe **grid** images load `/photos/sheet/` thumbs; lightbox still uses full `/photos/still-life/` publishes (mobile bandwidth). Portfolio sheet URLs go through `resolveSheetImagePath` in `src/data.ts`, which rewrites `.JPG` / `.jpeg` / `.png` / `.webp` to `.jpg`. Horseshoe `sheetUrl` in `src/makers-space-day.ts` keeps the manifest extension. Nine publishes still use `.JPG` (for example `bw/30570008-kiln.JPG`), while committed sheet files are lowercase `.jpg`, so those horseshoe seats 404 on GitHub Pages. `npm run gallery:sheet-thumbs` rebuilds every sheet file as `.jpg`; it does not change the URL `sheetUrl` requests.
 
 ## Development
 

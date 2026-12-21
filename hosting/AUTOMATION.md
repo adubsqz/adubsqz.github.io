@@ -84,9 +84,35 @@ Then bake the SPA flag into Pages builds (GitHub Actions secret + `.env.local`):
 VITE_EDGE_PHOTO_GATE=1
 ```
 
-`PasswordGate` calls `unlockEdgePhotoGate` after a successful local JWT mint. The
-UI still works if the Worker is down; JPEGs stay unprotected until the Worker is
-live **and** DNS is orange-clouded.
+`PasswordGate` mints a 30-day lookbook JWT (`src/galleryJwt.ts`), stores it under
+`adubsqz.gallery.jwt.v2`, then calls `unlockEdgePhotoGate`. That function POSTs
+`/api/gate-unlock` with the password and the JWT. Session restore sends only the
+stored JWT. The lookbook paints as soon as the local JWT verifies; the edge POST
+runs in the background.
+
+The flag has to be the string `1` at `npm run build` (Pages secret
+`VITE_EDGE_PHOTO_GATE`, also wired in `pages.yml`). Any other value skips the POST
+(`edgePhotoGateEnabled()` in `src/edgeGate.ts`).
+
+The POST is best-effort. `unlockEdgePhotoGate` does not read `response.ok`, and a
+thrown `fetch` is caught and ignored. `PasswordGate` still opens the lookbook. A
+correct password and a failed cookie mint produce the same screen.
+
+| Worker | `POST /api/gate-unlock` | What the visitor gets |
+| --- | --- | --- |
+| Route missing (grey cloud, or Worker on another account) | 404/405 HTML from Pages, or the request never hits the Worker | Lookbook opens. `curl -sI` on a photo is **200**. Bytes are public. |
+| Worker live | **200** and `Set-Cookie: adubs_gate` (name overridable with `COOKIE_NAME`) | Lookbook opens. `/photos/*` proxies to origin. |
+| Worker live, unlock rejected | **403** (password or JWT HMAC mismatch), **400** (bad JSON), **405** (not POST), **503** (`GATE_HMAC_SECRET` missing, or both `GATE_PASSWORD` and `GALLERY_JWT_SECRET` unset), or a network error | Lookbook chrome opens. `/photos/*` is **403**. Gallery images fail. The JWT stays in `localStorage`. |
+
+`GALLERY_JWT_SECRET` on the Worker must be the same HMAC secret `src/galleryJwt.ts`
+uses to sign the lookbook JWT. `GATE_PASSWORD` must match the password the visitor
+typed (the Worker trims and lowercases it). A secret mismatch is the usual cause of
+the 403-after-unlock row. Same-origin `https://adubs.site` and
+`https://www.adubs.site` are allowed `Origin` values; another host gets **403**
+before the password is checked (`hosting/photo-gate/src/index.js`).
+
+In the browser network panel, a healthy unlock is `POST /api/gate-unlock` → 200
+with `Set-Cookie`. A missing cookie on that response is the broken-image case.
 
 ### CI deploy (push to `main`)
 
