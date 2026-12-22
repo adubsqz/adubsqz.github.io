@@ -22,6 +22,9 @@ export type ContactPayload = {
   inquiryCode?: string;
 };
 
+/** How a contact message reached the studio (mailto needs the visitor to send the draft). */
+export type ContactMessageDelivery = 'remote' | 'mailto';
+
 export function contactPrefillForPhoto(photo: Pick<Photo, 'id' | 'alt'>): { subject: string; message: string } {
   const label = photo.alt?.trim() || photo.id;
   return {
@@ -125,11 +128,14 @@ function assignMailto(subject: string, body: string): void {
   window.location.href = mailtoHref(subject, body);
 }
 
-export async function submitContactMessage(p: ContactPayload): Promise<void> {
+export async function submitContactMessage(p: ContactPayload): Promise<ContactMessageDelivery> {
   const inquiryCode = p.inquiryCode ?? newInquiryCode();
   const body = `Inquiry #: ${inquiryCode}\nFrom: ${p.name} (${p.email})\n\n${p.message}`;
-  if (await tryRemoteSubmit(p.name, p.email, p.subject, body, inquiryCode)) return;
+  if (await tryRemoteSubmit(p.name, p.email, p.subject, body, inquiryCode)) {
+    return 'remote';
+  }
   assignMailto(`${p.subject} [${inquiryCode}]`, body);
+  return 'mailto';
 }
 
 export async function submitPrintInquiry(p: InquirePayload): Promise<void> {

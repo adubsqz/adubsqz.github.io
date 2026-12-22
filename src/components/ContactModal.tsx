@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { sentConfirmationHint, submitContactMessage } from '../inquireStatic';
+import {
+  sentConfirmationHint,
+  submitContactMessage,
+  type ContactMessageDelivery,
+} from '../inquireStatic';
 import { FilmTvClearanceBlock, RightsReservedBlock, TearsheetAndFulfillmentGrid } from './LicensingDetails';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
@@ -19,12 +23,14 @@ export default function ContactModal({ onClose, initialSubject = '', initialMess
   const [content, setContent] = useState(initialMessage);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  const [delivery, setDelivery] = useState<ContactMessageDelivery | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await submitContactMessage({ name, email, subject, message: content });
+      const result = await submitContactMessage({ name, email, subject, message: content });
+      setDelivery(result);
       setSent(true);
     } finally {
       setIsSubmitting(false);
@@ -36,13 +42,23 @@ export default function ContactModal({ onClose, initialSubject = '', initialMess
   };
 
   if (sent) {
+    const mailtoHandoff = delivery === 'mailto';
     return (
       <Dialog open onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-xl p-8">
           <DialogHeader>
-            <DialogTitle className="font-display text-2xl">Message sent</DialogTitle>
+            <DialogTitle className="font-display text-2xl">
+              {mailtoHandoff ? 'Finish in your mail app' : 'Message sent'}
+            </DialogTitle>
             <DialogDescription className="text-sm text-photo-muted">
-              {sentConfirmationHint(email)}
+              {mailtoHandoff ? (
+                <>
+                  Your message is in a draft to {email.trim() || 'your email'}. Send it so I receive
+                  your note — then I&apos;ll reply from the studio inbox. {sentConfirmationHint(email)}
+                </>
+              ) : (
+                sentConfirmationHint(email)
+              )}
             </DialogDescription>
           </DialogHeader>
           <Button type="button" className="mt-6" onClick={onClose}>

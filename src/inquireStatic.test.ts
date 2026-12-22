@@ -155,12 +155,14 @@ describe('submitContactMessage', () => {
     stubLocation();
     const fetchMock = okFetch();
     vi.stubGlobal('fetch', fetchMock);
-    await submitContactMessage({
-      name: 'Jane',
-      email: 'jane@example.com',
-      subject: 'Hello',
-      message: 'Hi there',
-    });
+    await expect(
+      submitContactMessage({
+        name: 'Jane',
+        email: 'jane@example.com',
+        subject: 'Hello',
+        message: 'Hi there',
+      }),
+    ).resolves.toBe('remote');
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.web3forms.com/submit',
       expect.objectContaining({ method: 'POST' }),
@@ -176,12 +178,14 @@ describe('submitContactMessage', () => {
     const fetchMock = okFetch();
     vi.stubGlobal('fetch', fetchMock);
     stubLocation();
-    await submitContactMessage({
-      name: 'Jane',
-      email: 'jane@example.com',
-      subject: 'Hello',
-      message: 'Hi there',
-    });
+    await expect(
+      submitContactMessage({
+        name: 'Jane',
+        email: 'jane@example.com',
+        subject: 'Hello',
+        message: 'Hi there',
+      }),
+    ).resolves.toBe('mailto');
     expect(fetchMock).not.toHaveBeenCalled();
     expect(window.location.href).toContain('mailto:adubsqz@gmail.com');
     expect(window.location.href).toContain(encodeURIComponent('Hello'));
@@ -191,12 +195,14 @@ describe('submitContactMessage', () => {
     vi.stubEnv('VITE_WEB3FORMS_ACCESS_KEY', 'wk');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     stubLocation();
-    await submitContactMessage({
-      name: 'Jane',
-      email: 'jane@example.com',
-      subject: 'Hello',
-      message: 'Hi there',
-    });
+    await expect(
+      submitContactMessage({
+        name: 'Jane',
+        email: 'jane@example.com',
+        subject: 'Hello',
+        message: 'Hi there',
+      }),
+    ).resolves.toBe('mailto');
     expect(window.location.href).toContain('mailto:adubsqz@gmail.com');
     expect(window.location.href).toContain(encodeURIComponent('Hello'));
   });

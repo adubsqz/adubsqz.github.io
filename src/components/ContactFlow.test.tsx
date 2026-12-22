@@ -58,9 +58,8 @@ describe('Contact me flow (functional)', () => {
     expect(window.location.href).toContain(encodeURIComponent('jane@example.com'));
     expect(window.location.href).toContain(encodeURIComponent('Hi there'));
 
-    expect(await screen.findByText(/message sent/i)).toBeInTheDocument();
-    expect(screen.getByText(/check jane@example.com/i)).toBeInTheDocument();
-    expect(screen.queryByText(/check adubsqz@gmail.com/i)).not.toBeInTheDocument();
+    expect(await screen.findByText(/finish in your mail app/i)).toBeInTheDocument();
+    expect(screen.getByText(/send it so i receive your note/i)).toBeInTheDocument();
   });
 
   it('posts CONTACT ME to Web3Forms when the access key is set', async () => {
