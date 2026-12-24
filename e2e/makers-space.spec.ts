@@ -46,8 +46,9 @@ test.describe('makers space horseshoe', () => {
           (node) =>
             new Promise<void>((resolve, reject) => {
               const img = node as HTMLImageElement;
-              if (img.complete && img.naturalWidth > 0) {
-                resolve();
+              if (img.complete) {
+                if (img.naturalWidth > 0) resolve();
+                else reject(new Error(img.src || 'makers-space image failed to decode'));
                 return;
               }
               img.addEventListener('load', () => resolve(), { once: true });
@@ -95,14 +96,15 @@ test.describe('makers space horseshoe', () => {
       await Promise.all(
         nodes.map(
           (node) =>
-            new Promise<void>((resolve) => {
+            new Promise<void>((resolve, reject) => {
               const img = node as HTMLImageElement;
-              if (img.complete && img.naturalWidth > 0) {
-                resolve();
+              if (img.complete) {
+                if (img.naturalWidth > 0) resolve();
+                else reject(new Error(img.src || 'makers-space image failed to decode'));
                 return;
               }
               img.addEventListener('load', () => resolve(), { once: true });
-              img.addEventListener('error', () => resolve(), { once: true });
+              img.addEventListener('error', () => reject(new Error(img.src)), { once: true });
             }),
         ),
       );
@@ -130,8 +132,9 @@ test.describe('makers space horseshoe', () => {
           (node) =>
             new Promise<void>((resolve, reject) => {
               const img = node as HTMLImageElement;
-              if (img.complete && img.naturalWidth > 0) {
-                resolve();
+              if (img.complete) {
+                if (img.naturalWidth > 0) resolve();
+                else reject(new Error(img.src || 'makers-space image failed to decode'));
                 return;
               }
               img.addEventListener('load', () => resolve(), { once: true });
@@ -180,14 +183,15 @@ test.describe('makers space horseshoe', () => {
       await Promise.all(
         nodes.map(
           (node) =>
-            new Promise<void>((resolve) => {
+            new Promise<void>((resolve, reject) => {
               const img = node as HTMLImageElement;
-              if (img.complete && img.naturalWidth > 0) {
-                resolve();
+              if (img.complete) {
+                if (img.naturalWidth > 0) resolve();
+                else reject(new Error(img.src || 'makers-space image failed to decode'));
                 return;
               }
               img.addEventListener('load', () => resolve(), { once: true });
-              img.addEventListener('error', () => resolve(), { once: true });
+              img.addEventListener('error', () => reject(new Error(img.src)), { once: true });
             }),
         ),
       );
