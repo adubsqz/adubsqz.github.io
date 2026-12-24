@@ -53,5 +53,8 @@ export function stillLifeUrl(relativePath: string): string {
 
 /** Contact-sheet / horseshoe grid thumb (~640px). Lightbox keeps {@link stillLifeUrl}. */
 export function sheetUrl(relativePath: string): string {
-  return `${photosRoot('sheet')}/${relativePath.replace(/^\//, '')}?v=makers-1`;
+  // Sheet thumbs are always written as lowercase `.jpg` (`make_sheet_thumbs.py`),
+  // even when the manifest still-life path keeps `.JPG`.
+  const jpg = relativePath.replace(/^\//, '').replace(/\.(jpe?g|png|webp)$/i, '.jpg');
+  return `${photosRoot('sheet')}/${jpg}?v=makers-1`;
 }
