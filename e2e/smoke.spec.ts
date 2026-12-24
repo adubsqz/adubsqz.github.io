@@ -7,8 +7,11 @@ test.describe('smoke', () => {
     await expect(page.getByRole('button', { name: /^gallery$/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'adubsqz' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^work$/i })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('makers-space')).toBeVisible();
-    await expect(page.getByTestId('makers-seat')).toHaveCount(7);
+    await expect(page.getByTestId('framed-wall')).toBeVisible();
+    await expect(page.getByTestId('framed-wall-empty')).toHaveText(
+      /the framed work is being photographed/i,
+    );
+    await expect(page.getByTestId('makers-seat')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /about me/i })).toHaveCount(0);
     await expect(page.getByLabel(/password/i)).toHaveCount(0);
 
@@ -26,6 +29,7 @@ test.describe('smoke', () => {
 
     await page.getByRole('button', { name: /^work$/i }).click();
     await expect(page.getByRole('button', { name: /^work$/i })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('makers-seat')).toHaveCount(7);
+    await expect(page.getByTestId('framed-wall')).toBeVisible();
+    await expect(page.getByTestId('framed-wall-empty')).toBeVisible();
   });
 });

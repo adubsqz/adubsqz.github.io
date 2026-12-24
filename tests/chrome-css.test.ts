@@ -42,6 +42,16 @@ describe('chrome CSS', () => {
     expect(css).toMatch(/grid-template-areas:[\s\S]*'s3 \. s5'[\s\S]*'s2 s4 s6'[\s\S]*'s1 \. s7'/);
   });
 
+  it('framed wall cutouts keep natural aspect, no cover crop, shadow on the wall', () => {
+    expect(css).toMatch(/\.framed-wall \{[\s\S]*background-color:\s*#f4efe6/);
+    expect(css).toMatch(/\.framed-wall__cutout \{[\s\S]*object-fit:\s*contain/);
+    expect(css).not.toMatch(/\.framed-wall__cutout \{[\s\S]*object-fit:\s*cover/);
+    expect(css).toMatch(/\.framed-wall__cutout \{[\s\S]*filter:\s*drop-shadow/);
+    expect(css).toMatch(/\.framed-wall__lightbox-img \{[\s\S]*object-fit:\s*contain/);
+    expect(css).not.toMatch(/\.framed-wall__lightbox-img \{[\s\S]*object-fit:\s*cover/);
+    expect(css).toMatch(/\.framed-wall__lightbox \{[\s\S]*background:\s*rgba\(244,\s*239,\s*230/);
+  });
+
   it('about sits on grain with XL mark and no proof-plate border chrome', () => {
     expect(css).toMatch(/\.about-on-grain/);
     expect(css).toMatch(/\.brand-mark--about/);

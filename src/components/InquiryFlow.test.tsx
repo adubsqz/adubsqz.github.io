@@ -29,9 +29,8 @@ const fixturePhoto = {
 
 /**
  * Invoice/licensing flow still lives on GalleryView lightbox.
- * Work shell on develop is the horseshoe (MakersSpaceView); these tests keep
- * the quote-sheet contract covered against GalleryView until the horseshoe
- * lightbox gains the same CTAs.
+ * Work shell on develop is the framed wall; these tests keep the quote-sheet
+ * contract covered against GalleryView (Portfolio), not the empty Work wall.
  */
 describe('Lightbox invoice flow (functional)', () => {
   beforeEach(() => {

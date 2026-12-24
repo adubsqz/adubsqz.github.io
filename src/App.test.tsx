@@ -15,7 +15,10 @@ describe('App', () => {
     expect(container.querySelector('.lookbook-ink')).toBeFalsy();
     expect(container.querySelector('.gallery-shell')).toBeTruthy();
     expect(container.querySelector('.lookbook-rail')).toBeTruthy();
-    expect(screen.getByTestId('makers-space')).toHaveAttribute('data-ground', 'grain-paper');
+    expect(screen.getByTestId('framed-wall')).toHaveAttribute('data-ground', 'grain-paper');
+    expect(screen.getByTestId('framed-wall-empty')).toHaveTextContent(
+      /the framed work is being photographed/i,
+    );
     expect(screen.queryByRole('button', { name: /back to top/i })).not.toBeInTheDocument();
   });
 
@@ -55,7 +58,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: /^portfolio$/i }));
     expect(screen.getByRole('button', { name: /^portfolio$/i })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: /^work$/i })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByTestId('makers-space')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('framed-wall')).not.toBeInTheDocument();
     const opens = await screen.findAllByRole('button', { name: /open photo/i });
     expect(opens.length).toBeGreaterThan(7);
   });
@@ -76,25 +79,29 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: /^gallery$/i })).not.toBeInTheDocument();
   });
 
-  it('returns to the horseshoe from Work', async () => {
+  it('returns to the empty framed wall from Work', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: /^about$/i }));
     await user.click(screen.getByRole('button', { name: /^work$/i }));
     expect(screen.getByRole('button', { name: /^work$/i })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText(/I take 35mm and medium format film photography/i)).not.toBeInTheDocument();
-    expect(screen.getAllByTestId('makers-seat')).toHaveLength(7);
-    expect(screen.getAllByRole('button', { name: /open photo/i })).toHaveLength(7);
+    expect(screen.getByTestId('framed-wall')).toBeInTheDocument();
+    expect(screen.getByTestId('framed-wall-empty')).toHaveTextContent(
+      /the framed work is being photographed/i,
+    );
+    expect(screen.queryByTestId('makers-seat')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /open photo/i })).toHaveLength(0);
   });
 
-  it('returns to the horseshoe from the wordmark', async () => {
+  it('returns to the empty framed wall from the wordmark', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: /^about$/i }));
     await user.click(screen.getByRole('button', { name: 'adubsqz' }));
     expect(screen.getByRole('button', { name: /^work$/i })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText(/I take 35mm and medium format film photography/i)).not.toBeInTheDocument();
-    expect(screen.getByTestId('makers-space')).toBeInTheDocument();
+    expect(screen.getByTestId('framed-wall')).toBeInTheDocument();
   });
 
   it('opens contact modal from About', async () => {

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import type { PageView } from './types';
 import BrandMark from './components/BrandMark';
-import MakersSpaceView from './components/MakersSpaceView';
+import FramedWallView from './components/FramedWallView';
 import { RightsReservedBlock } from './components/LicensingDetails';
 import BackToTop from './components/BackToTop';
 
@@ -73,7 +73,7 @@ export default function App() {
             aria-label={view === 'gallery' ? 'gallery' : view === 'portfolio' ? 'portfolio' : undefined}
             aria-labelledby={view === 'about' ? 'tab-about' : undefined}
           >
-            {view === 'gallery' && <MakersSpaceView />}
+            {view === 'gallery' && <FramedWallView />}
             {view === 'portfolio' && (
               <Suspense fallback={<p className="px-4 py-8 text-base text-photo-muted">Loading…</p>}>
                 <GalleryView />
