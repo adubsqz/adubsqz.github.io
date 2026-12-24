@@ -19,14 +19,20 @@ vi.mock('../data', async (importOriginal) => {
   };
 });
 
-import App from '../App';
-import { contactPrefillForPhoto, FORMSUBMIT_FORM_ID } from '../inquireStatic';
+import GalleryView from './GalleryView';
+import { contactPrefillForPhoto } from '../inquireStatic';
 
 const fixturePhoto = {
   id: 'fixture-1',
   alt: 'Photograph fixture_inquiry',
 };
 
+/**
+ * Invoice/licensing flow still lives on GalleryView lightbox.
+ * Work shell on develop is the horseshoe (MakersSpaceView); these tests keep
+ * the quote-sheet contract covered against GalleryView until the horseshoe
+ * lightbox gains the same CTAs.
+ */
 describe('Lightbox invoice flow (functional)', () => {
   beforeEach(() => {
     const location = window.location;
@@ -40,6 +46,7 @@ describe('Lightbox invoice flow (functional)', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -47,7 +54,7 @@ describe('Lightbox invoice flow (functional)', () => {
     'opens Request Invoice from a lightbox and submits via mailto:adubsqz@gmail.com',
     async () => {
     const user = userEvent.setup();
-    render(<App />);
+    render(<GalleryView />);
 
     await user.click(await screen.findByRole('button', { name: /open photo/i }));
     const lightbox = await screen.findByRole('dialog', { name: /image lightbox/i });
@@ -79,7 +86,8 @@ describe('Lightbox invoice flow (functional)', () => {
     expect(await screen.findByText(/quote request sent/i)).toBeInTheDocument();
   });
 
-  it('posts lightbox Request Invoice to FormSubmit when fetch succeeds', async () => {
+  it('posts lightbox Request Invoice to Web3Forms when the access key is set', async () => {
+    vi.stubEnv('VITE_WEB3FORMS_ACCESS_KEY', 'wk');
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ success: true }),
@@ -87,7 +95,7 @@ describe('Lightbox invoice flow (functional)', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const user = userEvent.setup();
-    render(<App />);
+    render(<GalleryView />);
 
     await user.click(await screen.findByRole('button', { name: /open photo/i }));
     const lightbox = await screen.findByRole('dialog', { name: /image lightbox/i });
@@ -99,11 +107,11 @@ describe('Lightbox invoice flow (functional)', () => {
     await user.click(screen.getByRole('button', { name: /send quote request/i }));
 
     expect(fetchMock).toHaveBeenCalledWith(
-      `https://formsubmit.co/ajax/${FORMSUBMIT_FORM_ID}`,
+      'https://api.web3forms.com/submit',
       expect.objectContaining({ method: 'POST' }),
     );
     const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
-    expect(body._subject).toMatch(/print inquiry/i);
+    expect(body.subject).toMatch(/print inquiry/i);
     expect(body.message).toContain(fixturePhoto.id);
     expect(JSON.stringify(fetchMock.mock.calls)).not.toMatch(/stripe/i);
     expect(window.location.href).not.toMatch(/^mailto:/);
@@ -113,7 +121,7 @@ describe('Lightbox invoice flow (functional)', () => {
 
   it('opens Contact from Licensing or hire with photo prefill', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    render(<GalleryView />);
     const prefill = contactPrefillForPhoto(fixturePhoto);
 
     await user.click(await screen.findByRole('button', { name: /open photo/i }));

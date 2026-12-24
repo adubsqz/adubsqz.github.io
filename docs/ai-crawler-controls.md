@@ -16,7 +16,8 @@ Two layers, and they do different jobs:
 | Edge (Cloudflare) | AI bot policies, AI Labyrinth, WAF | Actually blocks requests, regardless of compliance. |
 
 The crawlers worth worrying about are the ones that ignore the first layer, so the second
-layer is the one that matters. **It is currently inactive** — see below.
+layer is the one that matters. The zone is proxied, so edge settings now apply — confirm
+the AI bot policies below in the dashboard.
 
 ## What ships from this repo
 
@@ -89,9 +90,17 @@ over git, a chat asking about a pasted URL is a user-triggered fetch rather than
 crawler, and local Ollama only sees what it is handed. Blocking crawlers costs nothing
 there.
 
-## Why the Cloudflare settings in that email do nothing today
+> **Status (December 2026):** the records are now **proxied**. `dig +short adubs.site A`
+> returns Cloudflare anycast (`104.21.x`, `172.67.x`), responses carry `cf-ray`, and the
+> GitHub origin certificate lapsed on 9 December as predicted below while the site keeps
+> serving through SSL mode Full. Edge controls now take effect; the headers in
+> [Response headers the origin cannot send](#response-headers-the-origin-cannot-send) are
+> **not** configured yet (`npm run hosting:verify-edge` lists them). The section below is
+> kept as the historical grey-cloud analysis.
 
-`adubs.site` uses Cloudflare **nameservers**, but the records are **not proxied**:
+## Why the Cloudflare settings in that email did nothing (grey-cloud era)
+
+`adubs.site` used Cloudflare **nameservers**, but the records were **not proxied**:
 
 ```console
 $ dig +short adubs.site A

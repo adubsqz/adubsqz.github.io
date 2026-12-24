@@ -36,16 +36,15 @@ export default function PasswordGate({ children }: PasswordGateProps) {
   useEffect(() => {
     if (bypass) return;
     let cancelled = false;
-    void hasValidGallerySession().then(async (ok) => {
+    void hasValidGallerySession().then((ok) => {
       if (cancelled) return;
-      if (ok) {
-        // Session restore has no password — mint edge cookie via lookbook JWT.
-        const jwt = readStoredGalleryJwt();
-        if (jwt) await unlockEdgePhotoGate({ jwt });
-      }
-      if (cancelled) return;
+      // Unlock UI as soon as the lookbook JWT verifies — do not wait on edge cookie.
       setUnlocked(ok);
       setReady(true);
+      if (ok) {
+        const jwt = readStoredGalleryJwt();
+        if (jwt) void unlockEdgePhotoGate({ jwt });
+      }
     });
     return () => {
       cancelled = true;
@@ -95,9 +94,10 @@ export default function PasswordGate({ children }: PasswordGateProps) {
         return;
       }
       writeStoredGalleryJwt(token);
-      await unlockEdgePhotoGate({ password, jwt: token });
       setPassword('');
       setUnlocked(true);
+      // Edge cookie is best-effort; never block the lookbook paint on it.
+      void unlockEdgePhotoGate({ password, jwt: token });
     } catch {
       setError('Could not check the password. Try again.');
     } finally {
@@ -171,14 +171,24 @@ export default function PasswordGate({ children }: PasswordGateProps) {
         <Button type="submit" className="h-12 text-base" disabled={submitting}>
           {submitting ? 'Checking…' : 'Enter lookbook'}
         </Button>
-        <a
-          href={INSTAGRAM_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-center text-sm text-mcm-cream/70 underline-offset-4 hover:text-mcm-cream hover:underline sm:text-left"
-        >
-          Need the lookbook password? DM @adubsqz.
-        </a>
+        <div className="flex flex-col gap-2">
+          <a
+            href={INSTAGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-center text-sm text-mcm-cream/70 underline-offset-4 hover:text-mcm-cream hover:underline sm:text-left"
+          >
+            Need the lookbook password? DM @adubsqz.
+          </a>
+          <a
+            href="https://the-adub-squeeze.github.io/open-bench/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-center text-sm text-mcm-cream/70 underline-offset-4 hover:text-mcm-cream hover:underline sm:text-left"
+          >
+            wanna make stuff together?
+          </a>
+        </div>
       </form>
     </div>
   );
