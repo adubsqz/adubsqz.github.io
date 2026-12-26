@@ -138,7 +138,7 @@ describe('InquiryModal (unit)', () => {
       expect(window.location.href).toContain('mailto:adubsqz@gmail.com');
       expect(window.location.href).toContain(ABOUT.contactEmail);
       expect(window.location.href).toContain(encodeURIComponent(photo.id));
-      expect(screen.getByText(/quote request sent/i)).toBeInTheDocument();
+      expect(screen.getByText(/finish in your mail app/i)).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
     } finally {
       setTimeoutSpy.mockRestore();
@@ -197,7 +197,9 @@ describe('InquiryModal (unit)', () => {
   });
 
   it('submits through submitPrintInquiry (Web3Forms / mailto path), never Stripe', async () => {
-    const submitSpy = vi.spyOn(inquireStatic, 'submitPrintInquiry').mockResolvedValueOnce();
+    const submitSpy = vi
+      .spyOn(inquireStatic, 'submitPrintInquiry')
+      .mockResolvedValueOnce('remote');
     const user = userEvent.setup();
     render(<InquiryModal photo={photo} onClose={onClose} />);
     await user.type(screen.getByLabelText(/full name/i), 'Jane Doe');
