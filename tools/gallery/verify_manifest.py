@@ -60,14 +60,18 @@ def _polaroid_logo_ok(im: Image.Image, box: tuple[int, int, int, int]) -> bool:
     arr = np.asarray(logo_crop, dtype=np.float32)
     gray = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
     std = float(np.std(gray))
-    if std >= 6.0:
+    dark_frac = float(np.mean(gray < 40.0))
+    mid_frac = float(np.mean(gray < 120.0))
+    burned_band = dark_frac >= 0.05 or mid_frac >= 0.30
+    if std >= 6.0 and burned_band:
         return True
     # Huge near-solid sharpie fill: margin mean shifts vs the rows just above the band.
     ref_top = max(0, pt - max(8, (pb - pt) // 3))
     if ref_top >= pt:
         return False
     ref = im.crop((pl, ref_top, pr, pt))
-    return abs(_gray_mean(logo_crop) - _gray_mean(ref)) >= 22.0
+    shift = abs(_gray_mean(logo_crop) - _gray_mean(ref))
+    return shift >= 22.0 and burned_band
 
 
 def _check_watermark_heuristic(path: Path, opts: dict) -> str | None:
