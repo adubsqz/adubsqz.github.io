@@ -360,3 +360,360 @@ img {
   }
 }
 
+/* HD-2D Walkable Industrial Loft Gallery (Work prototype on develop) */
+.loft-stage__backdrop {
+  transition: filter 420ms ease;
+}
+
+.loft-stage--morning .loft-stage__backdrop {
+  filter: brightness(1.16) contrast(1.02) saturate(0.95);
+}
+
+.loft-stage--golden-hour .loft-stage__backdrop {
+  filter: brightness(1.08) sepia(0.22) saturate(1.24);
+}
+
+.loft-stage--evening .loft-stage__backdrop {
+  filter: brightness(0.66) contrast(1.14) saturate(0.88);
+}
+
+.loft-window-glow,
+.loft-sunbeam,
+.loft-lamp-pool {
+  position: absolute;
+  pointer-events: none;
+  transition: opacity 420ms ease;
+}
+
+.loft-window-glow--left {
+  left: 1%;
+  top: 2%;
+  width: 25%;
+  height: 24%;
+  border-radius: 30% 30% 10% 10%;
+  filter: blur(14px);
+}
+
+.loft-window-glow--right {
+  right: 1%;
+  top: 2%;
+  width: 25%;
+  height: 24%;
+  border-radius: 30% 30% 10% 10%;
+  filter: blur(14px);
+}
+
+.loft-sunbeam--left {
+  left: 0;
+  top: 10%;
+  width: 56%;
+  height: 82%;
+  clip-path: polygon(0% 0%, 44% 0%, 100% 100%, 18% 100%);
+  filter: blur(28px);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 15%, rgba(0, 0, 0, 0.5) 65%, transparent 98%);
+}
+
+.loft-sunbeam--right {
+  right: 0;
+  top: 10%;
+  width: 56%;
+  height: 82%;
+  clip-path: polygon(56% 0%, 100% 0%, 82% 100%, 0% 100%);
+  filter: blur(28px);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 15%, rgba(0, 0, 0, 0.5) 65%, transparent 98%);
+}
+
+.loft-lamp-pool {
+  width: 28%;
+  height: 54%;
+  top: 20%;
+  border-radius: 50%;
+  filter: blur(22px);
+  opacity: 0;
+}
+
+.loft-lamp-pool--left {
+  left: 18%;
+}
+
+.loft-lamp-pool--center {
+  left: 36%;
+}
+
+.loft-lamp-pool--right {
+  right: 18%;
+}
+
+.loft-light-layer--morning .loft-window-glow {
+  background: radial-gradient(circle, rgba(232, 245, 255, 0.52) 0%, transparent 72%);
+  opacity: 0.9;
+}
+
+.loft-light-layer--morning .loft-sunbeam {
+  background: linear-gradient(
+    140deg,
+    rgba(242, 248, 255, 0.24) 0%,
+    rgba(255, 246, 224, 0.1) 46%,
+    transparent 82%
+  );
+  opacity: 0.95;
+}
+
+.loft-light-layer--golden-hour .loft-window-glow {
+  background: radial-gradient(circle, rgba(255, 192, 86, 0.72) 0%, rgba(255, 134, 52, 0.25) 55%, transparent 78%);
+  opacity: 1;
+}
+
+.loft-light-layer--golden-hour .loft-sunbeam {
+  background: linear-gradient(
+    136deg,
+    rgba(255, 190, 84, 0.28) 0%,
+    rgba(240, 136, 56, 0.12) 52%,
+    transparent 84%
+  );
+  opacity: 1;
+}
+
+.loft-light-layer--golden-hour .loft-lamp-pool {
+  background: radial-gradient(ellipse at top, rgba(255, 206, 128, 0.24) 0%, transparent 72%);
+  opacity: 0.45;
+}
+
+.loft-light-layer--evening .loft-window-glow {
+  background: radial-gradient(circle, rgba(54, 82, 152, 0.58) 0%, rgba(22, 32, 68, 0.25) 60%, transparent 80%);
+  opacity: 1;
+}
+
+.loft-light-layer--evening .loft-sunbeam {
+  background: linear-gradient(
+    138deg,
+    rgba(68, 96, 168, 0.2) 0%,
+    rgba(30, 44, 92, 0.08) 50%,
+    transparent 82%
+  );
+  opacity: 0.75;
+}
+
+.loft-light-layer--evening .loft-lamp-pool {
+  background: radial-gradient(
+    ellipse at top,
+    rgba(255, 196, 102, 0.48) 0%,
+    rgba(232, 140, 56, 0.18) 48%,
+    transparent 76%
+  );
+  opacity: 1;
+}
+
+/* 3-Wall horseshoe perspective mounts */
+.loft-wall-slot {
+  perspective: 500px;
+}
+
+.loft-wall-tilt {
+  transition: transform 180ms ease, filter 180ms ease;
+}
+
+.loft-wall-tilt--left {
+  transform: rotateY(44deg) skewY(-2deg);
+  filter: drop-shadow(6px 9px 10px rgba(10, 8, 6, 0.55));
+}
+
+.loft-wall-tilt--center {
+  transform: none;
+  filter: drop-shadow(0 10px 16px rgba(10, 8, 6, 0.55));
+}
+
+.loft-wall-tilt--right {
+  transform: rotateY(-44deg) skewY(2deg);
+  filter: drop-shadow(-6px 9px 10px rgba(10, 8, 6, 0.55));
+}
+
+.loft-wall-slot:hover .loft-wall-tilt--center,
+.loft-wall-slot:focus-visible .loft-wall-tilt--center {
+  transform: scale(1.035);
+}
+
+.loft-wall-slot:hover .loft-wall-tilt--left,
+.loft-wall-slot:focus-visible .loft-wall-tilt--left {
+  transform: rotateY(40deg) skewY(-2deg) scale(1.04);
+}
+
+.loft-wall-slot:hover .loft-wall-tilt--right,
+.loft-wall-slot:focus-visible .loft-wall-tilt--right {
+  transform: rotateY(-40deg) skewY(2deg) scale(1.04);
+}
+
+/* Zero-glare virtual frames & archival mats */
+.loft-frame--oak {
+  background: linear-gradient(135deg, #c79862 0%, #b3804a 42%, #c99b65 72%, #9a6a38 100%);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 236, 206, 0.45),
+    inset -1.5px -1.5px 0 rgba(86, 52, 20, 0.58),
+    0 6px 14px rgba(16, 12, 8, 0.35);
+}
+
+.loft-frame--matte-black {
+  background: #1c1a18;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.14),
+    inset -1.5px -1.5px 0 rgba(0, 0, 0, 0.7),
+    0 6px 14px rgba(16, 12, 8, 0.38);
+}
+
+.loft-frame--gold {
+  background: linear-gradient(135deg, #e1c06f 0%, #b88f3b 45%, #ebd089 72%, #946f26 100%);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 248, 220, 0.55),
+    inset -1.5px -1.5px 0 rgba(100, 72, 18, 0.62),
+    0 6px 14px rgba(16, 12, 8, 0.36);
+}
+
+.loft-mat {
+  background: #f6f2e8;
+  box-shadow: inset 0 0 3px rgba(30, 24, 18, 0.28);
+}
+
+.loft-aperture {
+  box-shadow:
+    inset 1.5px 1.5px 3px rgba(0, 0, 0, 0.36),
+    0 0 0 1px rgba(145, 134, 118, 0.45);
+}
+
+.loft-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #1a1714;
+  flex-shrink: 0;
+}
+
+.rpg-chip--active .loft-swatch {
+  border-color: #f7f2e8;
+}
+
+.loft-swatch--oak {
+  background: linear-gradient(135deg, #d1a16b, #9e6d3b);
+}
+
+.loft-swatch--matte-black {
+  background: #1d1b19;
+}
+
+.loft-swatch--gold {
+  background: linear-gradient(135deg, #e6c674, #a37b2c);
+}
+
+/* Pokemon-style [!] interact cue & corner selection brackets */
+.loft-interact-cue {
+  position: relative;
+  border: 2px solid #1a1714;
+  background: #f7f2e8;
+  color: #a63c32;
+  padding: 0 5px;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: clamp(0.56rem, 1.35vw, 0.76rem);
+  font-weight: 800;
+  line-height: 1.25;
+  box-shadow: 2px 2px 0 rgba(26, 23, 20, 0.55);
+}
+
+.loft-interact-cue::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 6px solid #1a1714;
+}
+
+.loft-select-brackets {
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+}
+
+.loft-select-brackets span {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: #f4c977;
+  border-style: solid;
+  filter: drop-shadow(1px 1px 0 rgba(26, 23, 20, 0.85));
+}
+
+.loft-select-brackets .tl { top: 0; left: 0; border-width: 3px 0 0 3px; }
+.loft-select-brackets .tr { top: 0; right: 0; border-width: 3px 3px 0 0; }
+.loft-select-brackets .bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
+.loft-select-brackets .br { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
+
+/* Elevated Pokemon/GBA double-bordered RPG panels, chips & action buttons */
+.rpg-panel,
+.rpg-dialog {
+  background: #f7f2e8;
+  color: #1a1714;
+  border: 3px solid #1a1714;
+  box-shadow:
+    inset 0 0 0 2.5px #f7f2e8,
+    inset 0 0 0 4.5px #1a1714,
+    3px 3px 0 rgba(26, 23, 20, 0.42);
+}
+
+.rpg-chip {
+  border: 2px solid #1a1714;
+  background: #f7f2e8;
+  color: #1a1714;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+}
+
+.rpg-chip:hover {
+  background: #ebe3d4;
+}
+
+.rpg-chip:focus-visible,
+.rpg-action:focus-visible {
+  outline: 2px solid #a63c32;
+  outline-offset: 2px;
+}
+
+.rpg-chip--active {
+  background: #1a1714;
+  color: #f7f2e8;
+  box-shadow: 2px 2px 0 #a63c32;
+}
+
+.rpg-chip--active:hover {
+  background: #2b2622;
+}
+
+.rpg-action {
+  border: 2.5px solid #1a1714;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.rpg-action--primary {
+  background: #1a1714;
+  color: #f7f2e8;
+  box-shadow: 3px 3px 0 #a63c32;
+}
+
+.rpg-action--primary:hover {
+  background: #2b2622;
+}
+
+.rpg-action--secondary {
+  background: #f7f2e8;
+  color: #1a1714;
+  box-shadow: 3px 3px 0 rgba(26, 23, 20, 0.28);
+}
+
+.rpg-action--secondary:hover {
+  background: #ebe3d4;
+}
+
