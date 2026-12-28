@@ -8,10 +8,11 @@ import {
   useState,
 } from 'react';
 import {
+  DEFAULT_ROOM_ID,
   FRAME_FINISHES,
-  FRAMED_WORKS,
   LIGHTING_PREFERENCES,
-  LOFT_BACKDROP_SRC,
+  LOFT_ROOMS,
+  LOFT_ROOM_ORDER,
   LOFT_STAGE_HEIGHT,
   LOFT_STAGE_WIDTH,
   buildWorkInquiryNotes,
@@ -23,20 +24,27 @@ import {
   lightingPreferenceLabel,
   resolveActiveLighting,
   toInquiryPhoto,
+  worksForRoom,
   type FrameFinish,
   type FramedWork,
   type LightingPreference,
+  type LoftRoomId,
+  type LoftRoomMeta,
   type LoftWall,
 } from '../framed-wall';
 import {
   INITIAL_TRAINER_POS,
   clampToLoftFloor,
   directionFromDelta,
+  doorwaysForRoom,
   findNearbyWork,
+  findTriggeredDoorway,
   hotspotForWall,
+  roomNavigationConfig,
   spriteDepthScale,
   stagePointFromNormalized,
   stepTowardTarget,
+  type DoorwayTarget,
   type LoftPoint,
   type WalkDirection,
 } from '../loft-navigation';
@@ -52,8 +60,9 @@ export interface LoftGalleryViewProps {
   now?: Date;
 }
 
-const KEY_SPEED_PX_PER_SEC = 235;
-const CLICK_SPEED_PX_PER_SEC = 290;
+const KEY_SPEED_PX_PER_SEC = 240;
+const CLICK_SPEED_PX_PER_SEC = 305;
+const DOORWAY_COOLDOWN_MS = 450;
 
 function assertNever(value: never): never {
   throw new Error(`Unexpected wall: ${String(value)}`);
@@ -66,26 +75,33 @@ interface WallPlacementStyle {
   innerClass: string;
 }
 
-function wallPlacement(wall: LoftWall): WallPlacementStyle {
+function wallPlacement(wall: LoftWall, room: LoftRoomMeta): WallPlacementStyle {
   switch (wall) {
     case 'left':
       return {
-        leftPercent: 14.5,
-        topPercent: 48,
+        leftPercent: 10.4,
+        topPercent: room.sideWallTopPercent,
         wrapperClass: 'loft-wall-slot loft-wall-slot--left',
         innerClass: 'loft-wall-tilt loft-wall-tilt--left',
       };
-    case 'center':
+    case 'center-left':
       return {
-        leftPercent: 50,
-        topPercent: 34,
+        leftPercent: 37.5,
+        topPercent: room.backWallTopPercent,
+        wrapperClass: 'loft-wall-slot loft-wall-slot--center',
+        innerClass: 'loft-wall-tilt loft-wall-tilt--center',
+      };
+    case 'center-right':
+      return {
+        leftPercent: 63.5,
+        topPercent: room.backWallTopPercent,
         wrapperClass: 'loft-wall-slot loft-wall-slot--center',
         innerClass: 'loft-wall-tilt loft-wall-tilt--center',
       };
     case 'right':
       return {
-        leftPercent: 85.5,
-        topPercent: 48,
+        leftPercent: 89.6,
+        topPercent: room.sideWallTopPercent,
         wrapperClass: 'loft-wall-slot loft-wall-slot--right',
         innerClass: 'loft-wall-tilt loft-wall-tilt--right',
       };
@@ -96,6 +112,8 @@ function wallPlacement(wall: LoftWall): WallPlacementStyle {
 
 export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
   const [clock, setClock] = useState<Date>(() => now ?? new Date());
+  const [activeRoomId, setActiveRoomId] = useState<LoftRoomId>(DEFAULT_ROOM_ID);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const [lightingPref, setLightingPref] = useState<LightingPreference>('auto');
   const [finish, setFinish] = useState<FrameFinish>('oak');
 
@@ -111,9 +129,13 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
   const keysRef = useRef<Set<string>>(new Set());
   const targetRef = useRef<LoftPoint | null>(null);
   const pendingInspectRef = useRef<FramedWork | null>(null);
+  const pendingDoorwayRef = useRef<DoorwayTarget | null>(null);
+  const roomRef = useRef<LoftRoomId>(DEFAULT_ROOM_ID);
   const posRef = useRef<LoftPoint>(INITIAL_TRAINER_POS);
   const dirRef = useRef<WalkDirection>('up');
   const stepAccumRef = useRef<number>(0);
+  const doorCooldownUntilRef = useRef<number>(0);
+  const transitionTimerRef = useRef<number | null>(null);
 
   // Keep injectable test clock synchronized, otherwise refresh local time once per minute.
   useEffect(() => {
@@ -125,37 +147,108 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
     return () => window.clearInterval(id);
   }, [now]);
 
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
+  }, []);
+
+  const activeRoom = LOFT_ROOMS[activeRoomId];
+  const roomWorks = useMemo(() => worksForRoom(activeRoomId), [activeRoomId]);
+  const roomDoorways = useMemo(() => doorwaysForRoom(activeRoomId), [activeRoomId]);
+
   const activeLighting = useMemo(
     () => resolveActiveLighting(lightingPref, clock),
     [lightingPref, clock],
   );
 
   const nearbyWork = useMemo(
-    () => findNearbyWork(trainerPos, FRAMED_WORKS),
-    [trainerPos],
+    () => findNearbyWork(trainerPos, roomWorks, undefined, activeRoomId),
+    [trainerPos, roomWorks, activeRoomId],
   );
 
   const modalOpen = Boolean(inspectedWork || inquiryWork || contactWork);
 
+  const enterRoom = useCallback(
+    (
+      nextRoomId: LoftRoomId,
+      options?: { entryPos?: LoftPoint; entryDirection?: WalkDirection },
+    ) => {
+      if (nextRoomId === roomRef.current) return;
+
+      const cfg = roomNavigationConfig(nextRoomId);
+      const landingPos = clampToLoftFloor(options?.entryPos ?? cfg.initialPos, nextRoomId);
+      const landingDir = options?.entryDirection ?? 'up';
+
+      targetRef.current = null;
+      pendingInspectRef.current = null;
+      pendingDoorwayRef.current = null;
+      doorCooldownUntilRef.current = performance.now() + DOORWAY_COOLDOWN_MS;
+
+      roomRef.current = nextRoomId;
+      posRef.current = landingPos;
+      dirRef.current = landingDir;
+
+      setActiveRoomId(nextRoomId);
+      setTrainerPos(landingPos);
+      setDirection(landingDir);
+      setWalkFrame(0);
+      setIsTransitioning(true);
+
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+      transitionTimerRef.current = window.setTimeout(() => {
+        setIsTransitioning(false);
+        transitionTimerRef.current = null;
+      }, 190);
+    },
+    [],
+  );
+
   const openInspect = useCallback((work: FramedWork) => {
     targetRef.current = null;
     pendingInspectRef.current = null;
+    pendingDoorwayRef.current = null;
     setWalkFrame(0);
     setInspectedWork(work);
   }, []);
 
   const walkAndInspect = useCallback(
     (work: FramedWork) => {
-      const spot = hotspotForWall(work.wall);
+      const spot = hotspotForWall(work.wall, roomRef.current);
       const dist = Math.hypot(posRef.current.x - spot.x, posRef.current.y - spot.y);
       if (dist <= 95) {
         openInspect(work);
         return;
       }
+      pendingDoorwayRef.current = null;
       targetRef.current = spot;
       pendingInspectRef.current = work;
     },
     [openInspect],
+  );
+
+  const walkThroughDoorway = useCallback(
+    (doorway: DoorwayTarget) => {
+      const dist = Math.hypot(
+        posRef.current.x - doorway.trigger.x,
+        posRef.current.y - doorway.trigger.y,
+      );
+      if (dist <= 115) {
+        enterRoom(doorway.targetRoomId, {
+          entryPos: doorway.entryPos,
+          entryDirection: doorway.entryDirection,
+        });
+        return;
+      }
+      pendingInspectRef.current = null;
+      pendingDoorwayRef.current = doorway;
+      targetRef.current = doorway.trigger;
+    },
+    [enterRoom],
   );
 
   // Keyboard navigation: WASD + Arrows to walk, Space/Enter to inspect nearby work.
@@ -187,6 +280,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
         event.preventDefault();
         targetRef.current = null;
         pendingInspectRef.current = null;
+        pendingDoorwayRef.current = null;
         keysRef.current.add(key);
         return;
       }
@@ -216,7 +310,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
     };
   }, [modalOpen, nearbyWork, openInspect]);
 
-  // Smooth 60fps walk loop for both keyboard and click/tap-to-walk movement.
+  // Smooth 60fps walk loop for keyboard movement, click-to-walk, and room-to-room doorways.
   useEffect(() => {
     if (modalOpen) {
       keysRef.current.clear();
@@ -231,6 +325,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
       const dt = Math.min(0.05, Math.max(0.004, (nowMs - lastTime) / 1000));
       lastTime = nowMs;
 
+      const currentRoom = roomRef.current;
       const keys = keysRef.current;
       let kx = 0;
       let ky = 0;
@@ -246,10 +341,13 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
         const step = KEY_SPEED_PX_PER_SEC * dt;
         const dx = (kx / len) * step;
         const dy = (ky / len) * step;
-        const nextPos = clampToLoftFloor({
-          x: posRef.current.x + dx,
-          y: posRef.current.y + dy,
-        });
+        const nextPos = clampToLoftFloor(
+          {
+            x: posRef.current.x + dx,
+            y: posRef.current.y + dy,
+          },
+          currentRoom,
+        );
         const nextDir = directionFromDelta(dx, dy, dirRef.current);
         if (nextDir !== dirRef.current) {
           dirRef.current = nextDir;
@@ -266,6 +364,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
           targetRef.current,
           CLICK_SPEED_PX_PER_SEC * dt,
           dirRef.current,
+          currentRoom,
         );
         if (result.direction !== dirRef.current) {
           dirRef.current = result.direction;
@@ -278,12 +377,35 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
         }
         if (result.arrived) {
           targetRef.current = null;
+          if (pendingDoorwayRef.current) {
+            const doorway = pendingDoorwayRef.current;
+            pendingDoorwayRef.current = null;
+            enterRoom(doorway.targetRoomId, {
+              entryPos: doorway.entryPos,
+              entryDirection: doorway.entryDirection,
+            });
+            rafId = window.requestAnimationFrame(tick);
+            return;
+          }
           if (pendingInspectRef.current) {
             const toOpen = pendingInspectRef.current;
             pendingInspectRef.current = null;
             setWalkFrame(0);
             setInspectedWork(toOpen);
           }
+        }
+      }
+
+      // Check floor doorway threshold crossings during active walking
+      if (moved && nowMs >= doorCooldownUntilRef.current) {
+        const triggered = findTriggeredDoorway(posRef.current, roomRef.current);
+        if (triggered) {
+          enterRoom(triggered.targetRoomId, {
+            entryPos: triggered.entryPos,
+            entryDirection: triggered.entryDirection,
+          });
+          rafId = window.requestAnimationFrame(tick);
+          return;
         }
       }
 
@@ -303,7 +425,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [modalOpen]);
+  }, [modalOpen, enterRoom]);
 
   const handleStageClick = (event: React.MouseEvent<HTMLDivElement>) => {
     const stageEl = stageRef.current;
@@ -313,21 +435,54 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
     const normX = (event.clientX - rect.left) / rect.width;
     const normY = (event.clientY - rect.top) / rect.height;
     pendingInspectRef.current = null;
-    targetRef.current = stagePointFromNormalized(normX, normY);
+    pendingDoorwayRef.current = null;
+    targetRef.current = stagePointFromNormalized(normX, normY, roomRef.current);
   };
 
-  const trainerScale = spriteDepthScale(trainerPos.y);
+  const trainerScale = spriteDepthScale(trainerPos.y, activeRoomId);
 
   return (
     <section
       data-testid="loft-gallery"
       data-ground="grain-paper"
+      data-room={activeRoomId}
       data-lighting={activeLighting}
       data-finish={finish}
       className="loft-gallery mx-auto w-full max-w-6xl px-3 pb-6 pt-3 sm:px-6 sm:pt-4"
-      aria-label="Walkable industrial loft gallery"
+      aria-label="Walkable three-room photography house, gallery, and mercantile"
     >
-      {/* 16:9 HD-2D Walkable Industrial Loft Horseshoe Stage */}
+      {/* 3-Room Floor-Plan Navigator (walk through doorways OR hop between rooms directly) */}
+      <nav
+        aria-label="Connected rooms"
+        className="mb-3 grid grid-cols-3 gap-2"
+      >
+        {LOFT_ROOM_ORDER.map((roomId) => {
+          const room = LOFT_ROOMS[roomId];
+          const isCurrent = roomId === activeRoomId;
+          const count = worksForRoom(roomId).length;
+          return (
+            <button
+              key={roomId}
+              type="button"
+              data-testid={`room-tab-${roomId}`}
+              aria-current={isCurrent ? 'page' : undefined}
+              onClick={() => enterRoom(roomId)}
+              className={`rpg-chip flex min-h-11 flex-col items-start justify-center px-2.5 py-1.5 text-left font-mono sm:flex-row sm:items-center sm:justify-between sm:px-3.5 ${
+                isCurrent ? 'rpg-chip--active' : ''
+              }`}
+            >
+              <span className="text-[0.65rem] font-bold uppercase tracking-[0.09em] sm:text-[0.72rem]">
+                {isCurrent ? `▶ ${room.number} · ${room.name}` : `${room.number} · ${room.name}`}
+              </span>
+              <span className="hidden text-[0.6rem] uppercase tracking-[0.08em] opacity-80 md:inline">
+                {count} works
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* 16:9 HD-2D Walkable Room Stage */}
       <div
         ref={stageRef}
         data-testid="loft-stage"
@@ -335,13 +490,13 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
         className={`loft-stage loft-stage--${activeLighting} relative aspect-[16/9] w-full cursor-crosshair overflow-hidden border-[3px] border-[#1a1714] bg-[#1a1714] shadow-[4px_4px_0_rgba(26,23,20,0.45)]`}
       >
         <img
-          src={LOFT_BACKDROP_SRC}
-          alt="Industrial brick-and-concrete loft gallery with three walls and arched factory windows"
+          src={activeRoom.backdropSrc}
+          alt={activeRoom.backdropAlt}
           draggable={false}
           className="loft-stage__backdrop pointer-events-none block h-full w-full select-none object-cover"
         />
 
-        {/* Time-of-day dynamic window light shafts & evening Edison pendant halos */}
+        {/* Time-of-day dynamic window light shafts & evening lamp pools */}
         <div
           aria-hidden="true"
           data-testid="loft-lighting-layer"
@@ -356,9 +511,33 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
           <span className="loft-lamp-pool loft-lamp-pool--right" />
         </div>
 
-        {/* Three true-to-scale framed works hung on the three horseshoe walls */}
-        {FRAMED_WORKS.map((work) => {
-          const placement = wallPlacement(work.wall);
+        {/* Walkable Room-to-Room Doorway Threshold Mats */}
+        {roomDoorways.map((doorway) => (
+          <button
+            key={doorway.side}
+            type="button"
+            data-testid={`room-doorway-${doorway.side}`}
+            aria-label={`Walk to ${LOFT_ROOMS[doorway.targetRoomId].name}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              walkThroughDoorway(doorway);
+            }}
+            className={`loft-doorway loft-doorway--${doorway.side} absolute z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 border-0 bg-transparent p-1`}
+            style={{
+              left: `${(doorway.trigger.x / LOFT_STAGE_WIDTH) * 100}%`,
+              top: `${(doorway.trigger.y / LOFT_STAGE_HEIGHT) * 100}%`,
+            }}
+          >
+            <span className="loft-doorway__pill font-mono text-[0.55rem] font-bold uppercase tracking-[0.1em] sm:text-[0.65rem]">
+              {doorway.side === 'left' ? `◀ ${doorway.label}` : `${doorway.label} ▶`}
+            </span>
+            <span className="loft-doorway__mat" aria-hidden="true" />
+          </button>
+        ))}
+
+        {/* Four true-to-scale watermarked manifest works hung on the room's walls */}
+        {roomWorks.map((work) => {
+          const placement = wallPlacement(work.wall, activeRoom);
           const px = framePixelSize(work);
           const widthPercent = Number(((px.widthPx / LOFT_STAGE_WIDTH) * 100).toFixed(2));
           const heightPercent = Number(((px.heightPx / LOFT_STAGE_HEIGHT) * 100).toFixed(2));
@@ -370,6 +549,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
               type="button"
               data-testid="loft-framed-work"
               data-work-id={work.id}
+              data-room-id={work.roomId}
               data-wall={work.wall}
               data-width-inches={work.widthInches}
               data-height-inches={work.heightInches}
@@ -420,14 +600,23 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
           />
         </div>
 
-        {/* Minimal in-stage ambient badge (top-left) */}
+        {/* Minimal in-stage Tokyo/GBA location plate (top-left) */}
         <div
           aria-hidden="true"
+          data-testid="room-location-badge"
           className="pointer-events-none absolute left-2 top-2 z-30 border-2 border-[#1a1714] bg-[#f7f2e8]/92 px-1.5 py-0.5 font-mono text-[0.52rem] font-bold uppercase tracking-[0.11em] text-[#1a1714] shadow-[2px_2px_0_rgba(26,23,20,0.45)] sm:left-3.5 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[0.66rem]"
         >
-          INDUSTRIAL LOFT · {lightingMoodLabel(activeLighting)}
+          {activeRoom.number} · {activeRoom.name} · {lightingMoodLabel(activeLighting)}
           {lightingPref === 'auto' ? ' (LOCAL)' : ''}
         </div>
+
+        {/* Pokemon indoor room-transition blink curtain */}
+        <div
+          aria-hidden="true"
+          className={`loft-transition-curtain pointer-events-none absolute inset-0 z-40 ${
+            isTransitioning ? 'loft-transition-curtain--active' : ''
+          }`}
+        />
       </div>
 
       {/* Double-bordered Pokemon/GBA-inspired RPG HUD Control Deck */}
@@ -461,14 +650,14 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
             <div className="flex h-full flex-col justify-between gap-2">
               <div>
                 <p className="font-mono text-[0.66rem] font-bold uppercase tracking-[0.14em] text-[#a63c32]">
-                  3-Wall Horseshoe Loft
+                  {activeRoom.number} · {activeRoom.name} — {activeRoom.districtTag}
                 </p>
                 <p className="mt-1 text-sm leading-snug text-[#1a1714]">
-                  Walk up to any framed print or tap a frame directly to inspect it at true physical scale.
+                  {activeRoom.vibe}
                 </p>
               </div>
               <p className="font-mono text-[0.66rem] uppercase tracking-[0.09em] text-[#4a453e]">
-                WASD / Arrows · Tap floor to walk · Space to inspect
+                WASD / Arrows · Walk through floor mats to switch rooms · Tap any frame
               </p>
             </div>
           )}
@@ -528,24 +717,24 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
         </div>
       </div>
 
-      {/* Quick-jump 3-work rail (great for mobile thumbs & direct keyboard access) */}
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {FRAMED_WORKS.map((work) => {
+      {/* Quick-jump 4-work rail for the current room */}
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {roomWorks.map((work) => {
           const isNearby = nearbyWork?.id === work.id;
           return (
             <button
               key={work.id}
               type="button"
-              data-testid={`work-quick-jump-${work.format}`}
+              data-testid={`work-quick-jump-${work.slotIndex}`}
               onClick={() => walkAndInspect(work)}
-              className={`rpg-chip flex min-h-11 items-center justify-between px-3.5 py-2 text-left font-mono text-[0.68rem] font-bold uppercase tracking-[0.08em] ${
+              className={`rpg-chip flex min-h-11 items-center justify-between gap-2 px-3 py-2 text-left font-mono text-[0.65rem] font-bold uppercase tracking-[0.07em] ${
                 isNearby ? 'rpg-chip--active' : ''
               }`}
             >
-              <span>
-                0{work.slotIndex} · {framedFormatLabel(work.format)}
+              <span className="truncate">
+                0{work.slotIndex} · {work.title}
               </span>
-              <span className="opacity-80">
+              <span className="shrink-0 opacity-80">
                 {work.heightInches}″×{work.widthInches}″
               </span>
             </button>

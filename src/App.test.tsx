@@ -83,7 +83,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: /^work$/i }));
     expect(screen.getByRole('button', { name: /^work$/i })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText(/I take 35mm and medium format film photography/i)).not.toBeInTheDocument();
-    expect(screen.getAllByTestId('loft-framed-work')).toHaveLength(3);
+    expect(screen.getAllByTestId('loft-framed-work')).toHaveLength(4);
   });
 
   it('returns to the industrial loft gallery from the wordmark', async () => {

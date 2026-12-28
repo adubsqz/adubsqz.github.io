@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import galleryManifest from './gallery-manifest.json';
 import {
+  DEFAULT_ROOM_ID,
   FRAMED_WORKS,
+  LOFT_ROOMS,
+  LOFT_ROOM_ORDER,
   LOFT_WALL_PPI,
   ROOM_SOFA_WIDTH_INCHES,
   ROOM_SOFA_WIDTH_PERCENT,
@@ -14,34 +18,68 @@ import {
   loftWallLabel,
   resolveActiveLighting,
   resolveLightingFromDate,
+  roomLabel,
   roomScaleBox,
   stillLifeAssetUrl,
   toInquiryPhoto,
+  worksForRoom,
 } from './framed-wall';
 
-describe('framed-wall physical scale and lighting engine', () => {
-  it('defines exactly three curated framed works (Singular, Triptych, Mosaic) on three horseshoe walls', () => {
-    expect(FRAMED_WORKS).toHaveLength(3);
-    expect(FRAMED_WORKS.map((w) => w.format)).toEqual(['singular', 'triptych', 'mosaic']);
-    expect(FRAMED_WORKS.map((w) => w.wall)).toEqual(['left', 'center', 'right']);
-    for (const work of FRAMED_WORKS) {
-      expect(work.plates.length).toBeGreaterThanOrEqual(1);
-      for (const plate of work.plates) {
-        expect(stillLifeAssetUrl(plate.manifestPath)).toMatch(/^\/photos\/still-life\/.+\.(jpe?g|png|webp)$/i);
+function collectManifestPaths(): Set<string> {
+  const paths = new Set<string>();
+  const buckets = [
+    galleryManifest.bw,
+    galleryManifest.color,
+    galleryManifest.redscale,
+    galleryManifest.people,
+    galleryManifest.shooks_run,
+  ];
+  for (const bucket of buckets) {
+    for (const entry of bucket) {
+      paths.add(typeof entry === 'string' ? entry : entry.path);
+    }
+  }
+  return paths;
+}
+
+describe('framed-wall multi-room catalog, physical scale, and lighting engine', () => {
+  it('defines three interconnected rooms with 4 real watermarked manifest works per room (12 total)', () => {
+    expect(LOFT_ROOM_ORDER).toEqual(['house', 'gallery', 'mercantile']);
+    expect(DEFAULT_ROOM_ID).toBe('gallery');
+    expect(FRAMED_WORKS).toHaveLength(12);
+
+    const manifestPaths = collectManifestPaths();
+    for (const roomId of LOFT_ROOM_ORDER) {
+      const works = worksForRoom(roomId);
+      expect(works).toHaveLength(4);
+      expect(works.map((w) => w.wall)).toEqual(['left', 'center-left', 'center-right', 'right']);
+      expect(LOFT_ROOMS[roomId].backdropSrc).toMatch(/^\/loft\/room-(house|gallery|mercantile)\.jpg$/);
+      for (const work of works) {
+        expect(work.plates.length).toBeGreaterThanOrEqual(1);
+        for (const plate of work.plates) {
+          expect(manifestPaths.has(plate.manifestPath)).toBe(true);
+          expect(stillLifeAssetUrl(plate.manifestPath)).toMatch(
+            /^\/photos\/still-life\/.+\.(jpe?g|png|webp)$/i,
+          );
+        }
       }
     }
-    expect(FRAMED_WORKS[1].plates).toHaveLength(3);
-    expect(FRAMED_WORKS[2].isPlaceholderOriginal).toBe(true);
+
+    const triptych = FRAMED_WORKS.find((w) => w.format === 'triptych');
+    expect(triptych?.plates).toHaveLength(3);
+    const mosaic = FRAMED_WORKS.find((w) => w.format === 'mosaic');
+    expect(mosaic?.isPlaceholderOriginal).toBe(true);
   });
 
-  it('derives loft wall pixel sizes mathematically from physical inches and consistent PPI', () => {
-    const singular = framePixelSize(FRAMED_WORKS[0]);
-    const triptych = framePixelSize(FRAMED_WORKS[1]);
-    const mosaic = framePixelSize(FRAMED_WORKS[2]);
+  it('derives wall pixel sizes mathematically from physical inches and consistent PPI', () => {
+    const galleryWorks = worksForRoom('gallery');
+    const singular = framePixelSize(galleryWorks[0]);
+    const triptych = framePixelSize(galleryWorks[2]);
+    const mosaic = framePixelSize(galleryWorks[3]);
 
     expect(singular).toEqual({
-      widthPx: Math.round(FRAMED_WORKS[0].widthInches * LOFT_WALL_PPI),
-      heightPx: Math.round(FRAMED_WORKS[0].heightInches * LOFT_WALL_PPI),
+      widthPx: Math.round(galleryWorks[0].widthInches * LOFT_WALL_PPI),
+      heightPx: Math.round(galleryWorks[0].heightInches * LOFT_WALL_PPI),
     });
     expect(triptych.heightPx).toBeGreaterThan(singular.heightPx);
     expect(mosaic.widthPx).toBeGreaterThan(singular.widthPx);
@@ -52,11 +90,12 @@ describe('framed-wall physical scale and lighting engine', () => {
   });
 
   it('computes honest Room Scale percentage geometry anchored to the 84-inch home sofa', () => {
-    const singularBox = roomScaleBox(FRAMED_WORKS[0]);
-    const triptychBox = roomScaleBox(FRAMED_WORKS[1]);
+    const galleryWorks = worksForRoom('gallery');
+    const singularBox = roomScaleBox(galleryWorks[0]);
+    const triptychBox = roomScaleBox(galleryWorks[2]);
 
     const expectedSingularWidthPct = Number(
-      ((FRAMED_WORKS[0].widthInches / ROOM_SOFA_WIDTH_INCHES) * ROOM_SOFA_WIDTH_PERCENT).toFixed(2),
+      ((galleryWorks[0].widthInches / ROOM_SOFA_WIDTH_INCHES) * ROOM_SOFA_WIDTH_PERCENT).toFixed(2),
     );
     expect(singularBox.widthPercent).toBe(expectedSingularWidthPct);
     expect(triptychBox.heightPercent).toBeGreaterThan(singularBox.heightPercent);
@@ -78,8 +117,14 @@ describe('framed-wall physical scale and lighting engine', () => {
     expect(resolveActiveLighting('evening', new Date(2026, 6, 1, 10, 0))).toBe('evening');
   });
 
-  it('formats dimensions, labels, inquiry photo, and pre-filled inquiry notes cleanly', () => {
-    expect(formatDimensionsInches(FRAMED_WORKS[0])).toBe('16″ × 20″ (L × W)');
+  it('formats room names, walls, dimensions, labels, inquiry photo, and pre-filled notes cleanly', () => {
+    const loam = FRAMED_WORKS.find((w) => w.id === 'loam-stone-relief')!;
+    const triptych = FRAMED_WORKS.find((w) => w.id === 'azure-study-triptych')!;
+
+    expect(formatDimensionsInches(loam)).toBe('16″ × 20″ (L × W)');
+    expect(roomLabel('house')).toBe('The House');
+    expect(roomLabel('gallery')).toBe('The Gallery');
+    expect(roomLabel('mercantile')).toBe('The Mercantile');
     expect(lightingMoodLabel('morning')).toBe('Morning');
     expect(lightingMoodLabel('golden-hour')).toBe('Golden Hour');
     expect(lightingMoodLabel('evening')).toBe('Evening');
@@ -93,16 +138,18 @@ describe('framed-wall physical scale and lighting engine', () => {
     expect(framedFormatLabel('singular')).toBe('Singular');
     expect(framedFormatLabel('triptych')).toBe('Triptych');
     expect(framedFormatLabel('mosaic')).toBe('Mosaic');
-    expect(loftWallLabel('left')).toBe('Left Brick Wall');
-    expect(loftWallLabel('center')).toBe('Center Concrete Wall');
-    expect(loftWallLabel('right')).toBe('Right Brick Wall');
+    expect(loftWallLabel('left')).toBe('Left Wall');
+    expect(loftWallLabel('center-left')).toBe('Back Wall · Left');
+    expect(loftWallLabel('center-right')).toBe('Back Wall · Right');
+    expect(loftWallLabel('right')).toBe('Right Wall');
 
-    const photo = toInquiryPhoto(FRAMED_WORKS[0]);
+    const photo = toInquiryPhoto(loam);
     expect(photo.id).toBe('loam-stone-relief');
     expect(photo.src).toBe('/photos/still-life/bw/30570009-loam.JPG');
     expect(photo.masterWidth).toBe(6305);
 
-    const notes = buildWorkInquiryNotes(FRAMED_WORKS[1], 'gold');
+    const notes = buildWorkInquiryNotes(triptych, 'gold');
+    expect(notes).toContain('Room: The Gallery');
     expect(notes).toContain('Azure Study — Blue Triptych');
     expect(notes).toContain('Triptych');
     expect(notes).toContain('30″ × 12″ (L × W)');

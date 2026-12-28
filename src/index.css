@@ -648,6 +648,64 @@ img {
 .loft-select-brackets .bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
 .loft-select-brackets .br { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
 
+/* Walkable Pokemon/Tokyo doorway threshold mats & room-transition curtain */
+.loft-doorway {
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+.loft-doorway:hover,
+.loft-doorway:focus-visible {
+  transform: translate(-50%, -50%) scale(1.06);
+  outline: none;
+}
+
+.loft-doorway__pill {
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid #1a1714;
+  background: rgba(247, 242, 232, 0.94);
+  color: #1a1714;
+  padding: 2px 7px;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 rgba(26, 23, 20, 0.45);
+}
+
+.loft-doorway:hover .loft-doorway__pill,
+.loft-doorway:focus-visible .loft-doorway__pill {
+  background: #1a1714;
+  color: #f7f2e8;
+  box-shadow: 2px 2px 0 #a63c32;
+}
+
+.loft-doorway__mat {
+  display: block;
+  width: clamp(32px, 4.4vw, 54px);
+  height: clamp(12px, 1.5vw, 18px);
+  border: 2px solid #5c3c24;
+  background: repeating-linear-gradient(
+    90deg,
+    #b64b3c 0px,
+    #b64b3c 6px,
+    #9c3a2d 6px,
+    #9c3a2d 12px
+  );
+  box-shadow:
+    inset 0 0 0 2px rgba(247, 242, 232, 0.35),
+    0 3px 6px rgba(26, 23, 20, 0.4);
+  transform: perspective(160px) rotateX(34deg);
+}
+
+.loft-transition-curtain {
+  background: #171412;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.loft-transition-curtain--active {
+  opacity: 0.78;
+}
+
 /* Elevated Pokemon/GBA double-bordered RPG panels, chips & action buttons */
 .rpg-panel,
 .rpg-dialog {

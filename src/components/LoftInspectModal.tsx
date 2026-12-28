@@ -7,6 +7,7 @@ import {
   frameFinishLabel,
   framedFormatLabel,
   loftWallLabel,
+  roomLabel,
   roomScaleBox,
   type FrameFinish,
   type FramedWork,
@@ -44,11 +45,13 @@ export default function LoftInspectModal({
         <div className="flex items-start justify-between gap-4 border-b-2 border-[#1a1714] bg-[#ebe3d4] px-4 py-3.5 sm:px-6">
           <DialogHeader className="min-w-0 space-y-1 text-left">
             <div className="flex flex-wrap items-center gap-2 font-mono text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-[#a63c32]">
+              <span>{roomLabel(work.roomId)}</span>
+              <span aria-hidden="true">·</span>
               <span>{loftWallLabel(work.wall)}</span>
               <span aria-hidden="true">·</span>
               <span>{framedFormatLabel(work.format)}</span>
               <span aria-hidden="true">·</span>
-              <span>0{work.slotIndex} / 03</span>
+              <span>0{work.slotIndex} / 04</span>
             </div>
             <DialogTitle className="font-display text-xl font-semibold text-[#1a1714] sm:text-2xl">
               {work.title}

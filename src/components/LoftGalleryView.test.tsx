@@ -7,20 +7,49 @@ import LoftInspectModal from './LoftInspectModal';
 import LoftTrainerSprite from './LoftTrainerSprite';
 
 describe('LoftGalleryView', () => {
-  it('renders the walkable 3-wall industrial loft with three watermarked works and local time lighting', () => {
+  it('renders The Gallery with four watermarked manifest works, connected room tabs, and local lighting', () => {
     const morning = new Date(2026, 6, 1, 9, 30);
     render(<LoftGalleryView now={morning} />);
 
     const gallery = screen.getByTestId('loft-gallery');
     expect(gallery).toHaveAttribute('data-ground', 'grain-paper');
+    expect(gallery).toHaveAttribute('data-room', 'gallery');
     expect(gallery).toHaveAttribute('data-lighting', 'morning');
     expect(gallery).toHaveAttribute('data-finish', 'oak');
 
     const works = screen.getAllByTestId('loft-framed-work');
-    expect(works).toHaveLength(3);
+    expect(works).toHaveLength(4);
     expect(screen.getByTestId('loft-trainer')).toBeInTheDocument();
-    // Subtle water stamp across every displayed plate (1 singular + 3 triptych + 1 mosaic = 5 plates)
-    expect(screen.getAllByTestId('framed-water-stamp').length).toBe(5);
+    // 1 left + 1 center-left + 3 triptych plates + 1 right mosaic = 6 plates in The Gallery
+    expect(screen.getAllByTestId('framed-water-stamp').length).toBe(6);
+
+    // Gallery connects to House on the left and Mercantile on the right
+    expect(screen.getByTestId('room-doorway-left')).toBeInTheDocument();
+    expect(screen.getByTestId('room-doorway-right')).toBeInTheDocument();
+  });
+
+  it('switches cleanly between The House, The Gallery, and The Mercantile with vibe-matched photos', async () => {
+    const user = userEvent.setup();
+    render(<LoftGalleryView now={new Date(2026, 6, 1, 16, 30)} />);
+
+    const gallery = screen.getByTestId('loft-gallery');
+    expect(gallery).toHaveAttribute('data-room', 'gallery');
+
+    // Switch to The House
+    await user.click(screen.getByTestId('room-tab-house'));
+    expect(gallery).toHaveAttribute('data-room', 'house');
+    expect(screen.getAllByTestId('loft-framed-work')).toHaveLength(4);
+    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/01 · The House/i);
+    expect(screen.queryByTestId('room-doorway-left')).not.toBeInTheDocument();
+    expect(screen.getByTestId('room-doorway-right')).toBeInTheDocument();
+
+    // Switch to The Mercantile
+    await user.click(screen.getByTestId('room-tab-mercantile'));
+    expect(gallery).toHaveAttribute('data-room', 'mercantile');
+    expect(screen.getAllByTestId('loft-framed-work')).toHaveLength(4);
+    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/03 · The Mercantile/i);
+    expect(screen.getByTestId('room-doorway-left')).toBeInTheDocument();
+    expect(screen.queryByTestId('room-doorway-right')).not.toBeInTheDocument();
   });
 
   it('toggles time-of-day window lighting and frame finish live', async () => {
@@ -50,7 +79,7 @@ describe('LoftGalleryView', () => {
     const user = userEvent.setup();
     render(<LoftGalleryView now={new Date(2026, 6, 1, 17, 30)} />);
 
-    // Trainer starts near the center triptych, so the [!] interact cue is immediately available.
+    // Trainer starts near the Azure Study Blue Triptych in The Gallery, so [!] is ready.
     expect(screen.getByTestId('trainer-interact-cue')).toBeInTheDocument();
     await user.click(screen.getByTestId('trainer-interact-cue'));
 
@@ -74,8 +103,8 @@ describe('LoftGalleryView', () => {
     expect(await screen.findByRole('dialog', { name: /request a print quote/i })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^cancel$/i }));
 
-    // Clicking a framed work directly opens inspect, and Contact me opens ContactModal with prefill
-    await user.click(screen.getAllByTestId('loft-framed-work')[2]);
+    // Clicking the right wall mosaic directly opens inspect, and Contact me opens ContactModal with prefill
+    await user.click(screen.getAllByTestId('loft-framed-work')[3]);
     const mosaicDialog = await screen.findByTestId('loft-inspect-dialog');
     expect(within(mosaicDialog).getByTestId('inspect-format')).toHaveTextContent('Mosaic');
     expect(within(mosaicDialog).getByText(/brick-gothic-church\.jpg/i)).toBeInTheDocument();
