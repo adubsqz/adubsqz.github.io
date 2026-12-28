@@ -55,3 +55,4 @@
 - The VM needs `python3.12-venv` apt package for gallery venv creation (`apt-get install -y python3.12-venv` if missing).
 - Playwright browsers install into `.pw-browsers/` (repo-local, not system-wide). Run `npm run playwright:install` after a fresh `npm install` if the browser cache is empty.
 - E2E tests reuse an existing dev server on port 5173 outside CI. Stop any pre-existing server or set `VITE_E2E=1` on it to avoid hitting the password gate.
+- Horseshoe thumbs are lowercase `.jpg` only. `sheetUrl()` folds jpeg/png/webp extensions; manifest paths may stay `.JPG`. Edge unlock is best-effort: the JWT curtain paints before `/api/gate-unlock` finishes, and a live Worker 403s `/photos/*` until `adubs_gate` is set. Inquiry and contact modals show their sent titles after `mailto:` as well as after a Web3Forms success.

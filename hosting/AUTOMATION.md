@@ -90,6 +90,17 @@ VITE_EDGE_PHOTO_GATE=1
 UI still works if the Worker is down; JPEGs stay unprotected until the Worker is
 live **and** DNS is orange-clouded.
 
+`unlockEdgePhotoGate` (`src/edgeGate.ts`) posts `{ password }` and/or `{ jwt }` and
+ignores the HTTP status. A thrown `fetch` is swallowed. `PasswordGate` sets the
+lookbook unlocked as soon as `mintGalleryJwt` / `hasValidGallerySession` succeeds,
+then fires that POST without awaiting it (`src/components/PasswordGate.tsx`).
+With the Worker live, `GET|HEAD /photos/*` stays **403** until `adubs_gate` is
+set. Unlock responses **400** (bad JSON), **403** (wrong password, bad JWT, or
+disallowed `Origin`), **405** (not POST), and **503** (missing
+`GATE_HMAC_SECRET`, or neither `GATE_PASSWORD` nor `GALLERY_JWT_SECRET`) still
+paint the lookbook. Broken horseshoe or lightbox images with a password that the
+SPA accepts usually mean the cookie was never minted.
+
 ### CI deploy (push to `main`)
 
 [`.github/workflows/photo-gate.yml`](../.github/workflows/photo-gate.yml) runs on pushes to

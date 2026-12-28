@@ -47,7 +47,7 @@ Apex A/AAAA → GitHub Pages IPs; `www` CNAME → `adubsqz.github.io`. Both reco
 - Password gate still allows the beacon (it mounts in `main.tsx` before unlock). Low visit counts usually mean few unlocked sessions, not a missing SDK.
 - **OpenTelemetry:** great for apps with a backend/collector. For this GitHub Pages + Cloudflare SPA, CF Web Analytics already ships the open `web-vitals` RUM path; adding browser OTel would need a separate collector/endpoint and would not replace CF visit charts.
 
-Horseshoe **grid** images load `/photos/sheet/` thumbs; lightbox still uses full `/photos/still-life/` publishes (mobile bandwidth).
+Horseshoe **grid** images load `/photos/sheet/` thumbs; lightbox still uses full `/photos/still-life/` publishes (mobile bandwidth). `sheetUrl()` (`src/makers-space-day.ts`) rewrites `.jpg`, `.jpeg`, `.png`, and `.webp` — any case — to lowercase `.jpg`, and appends `?v=makers-1`. `npm run gallery:sheet-thumbs` writes that same `.jpg` name (`tools/gallery/make_sheet_thumbs.py` uses `Path.with_suffix(".jpg")`). Manifest rows may keep `.JPG`. A horseshoe request that uses the manifest extension on a case-sensitive host 404s; Vite answers with HTML and the image never decodes.
 
 ## Development
 

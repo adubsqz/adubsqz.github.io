@@ -69,6 +69,7 @@ If `www.adubs.site` shows a TLS error, the `www` record has fallen back to DNS-o
 - Confirm `VITE_WEB3FORMS_ACCESS_KEY` is set as a GitHub Actions secret and that a Pages rebuild ran after adding it
 - Check the visitor confirmation copy points at *their* inbox
 - Mailto fallback opens the visitor’s mail app; that is expected when the key is missing or remote POST fails
+- `submitPrintInquiry` / `submitContactMessage` (`src/inquireStatic.ts`) return `void`. After they assign `window.location.href` to `mailto:adubsqz@gmail.com`, the modals still advance: inquiry title **Quote request sent** (`InquiryModal`), contact title **Message sent** (`ContactModal`, plus `sentConfirmationHint`). That screen means the browser was handed a mailto URL. It does not mean Web3Forms accepted the POST or that the mail app sent anything. A missing key and a failed remote POST (`res.ok` false, or `success` other than `true` / `"true"`) both take this path.
 
 **Password gate in e2e?**
 
