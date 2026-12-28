@@ -30,11 +30,11 @@ export const FLOOR_FRONT_MAX_X = 1052;
 export const BENCH_RECT = {
   minX: 446,
   maxX: 754,
-  minY: 454,
+  minY: 432,
   maxY: 572,
 } as const;
 
-export const INITIAL_TRAINER_POS: LoftPoint = { x: 536, y: 452 };
+export const INITIAL_TRAINER_POS: LoftPoint = { x: 536, y: 416 };
 
 /** Proximity radius (in 1200x675 stage pixels) that triggers the Pokemon `[!]` cue. */
 export const INSPECT_RADIUS_PX = 138;

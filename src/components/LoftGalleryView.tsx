@@ -70,22 +70,22 @@ function wallPlacement(wall: LoftWall): WallPlacementStyle {
   switch (wall) {
     case 'left':
       return {
-        leftPercent: 14.8,
-        topPercent: 45,
+        leftPercent: 14.5,
+        topPercent: 48,
         wrapperClass: 'loft-wall-slot loft-wall-slot--left',
         innerClass: 'loft-wall-tilt loft-wall-tilt--left',
       };
     case 'center':
       return {
         leftPercent: 50,
-        topPercent: 41.5,
+        topPercent: 34,
         wrapperClass: 'loft-wall-slot loft-wall-slot--center',
         innerClass: 'loft-wall-tilt loft-wall-tilt--center',
       };
     case 'right':
       return {
-        leftPercent: 85.2,
-        topPercent: 45,
+        leftPercent: 85.5,
+        topPercent: 48,
         wrapperClass: 'loft-wall-slot loft-wall-slot--right',
         innerClass: 'loft-wall-tilt loft-wall-tilt--right',
       };
@@ -336,7 +336,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
       >
         <img
           src={LOFT_BACKDROP_SRC}
-          alt="Dilapidated Old Town Colorado City brick-and-sandstone industrial loft gallery with three walls"
+          alt="Industrial brick-and-concrete loft gallery with three walls and arched factory windows"
           draggable={false}
           className="loft-stage__backdrop pointer-events-none block h-full w-full select-none object-cover"
         />
@@ -425,7 +425,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
           aria-hidden="true"
           className="pointer-events-none absolute left-2 top-2 z-30 border-2 border-[#1a1714] bg-[#f7f2e8]/92 px-1.5 py-0.5 font-mono text-[0.52rem] font-bold uppercase tracking-[0.11em] text-[#1a1714] shadow-[2px_2px_0_rgba(26,23,20,0.45)] sm:left-3.5 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[0.66rem]"
         >
-          OLD TOWN LOFT · {lightingMoodLabel(activeLighting)}
+          INDUSTRIAL LOFT · {lightingMoodLabel(activeLighting)}
           {lightingPref === 'auto' ? ' (LOCAL)' : ''}
         </div>
       </div>
