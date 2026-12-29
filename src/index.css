@@ -360,7 +360,7 @@ img {
   }
 }
 
-/* HD-2D Walkable Industrial Loft Gallery (Work prototype on develop) */
+/* HD-2D Walkable mid-century rooms (Work prototype on develop) */
 .loft-stage__backdrop {
   transition: filter 420ms ease;
 }
@@ -502,43 +502,29 @@ img {
   opacity: 1;
 }
 
-/* 3-Wall horseshoe perspective mounts */
+/* Straight-on eye-level back-wall mounts matching room-scale-sofa.jpg */
 .loft-wall-slot {
-  perspective: 500px;
+  perspective: none;
 }
 
 .loft-wall-tilt {
   transition: transform 180ms ease, filter 180ms ease;
 }
 
-.loft-wall-tilt--left {
-  transform: rotateY(44deg) skewY(-2deg);
-  filter: drop-shadow(6px 9px 10px rgba(10, 8, 6, 0.55));
-}
-
-.loft-wall-tilt--center {
-  transform: none;
-  filter: drop-shadow(0 10px 16px rgba(10, 8, 6, 0.55));
-}
-
+.loft-wall-tilt--left,
+.loft-wall-tilt--center,
 .loft-wall-tilt--right {
-  transform: rotateY(-44deg) skewY(2deg);
-  filter: drop-shadow(-6px 9px 10px rgba(10, 8, 6, 0.55));
+  transform: none;
+  filter: drop-shadow(0 8px 12px rgba(10, 8, 6, 0.42));
 }
 
 .loft-wall-slot:hover .loft-wall-tilt--center,
-.loft-wall-slot:focus-visible .loft-wall-tilt--center {
-  transform: scale(1.035);
-}
-
+.loft-wall-slot:focus-visible .loft-wall-tilt--center,
 .loft-wall-slot:hover .loft-wall-tilt--left,
-.loft-wall-slot:focus-visible .loft-wall-tilt--left {
-  transform: rotateY(40deg) skewY(-2deg) scale(1.04);
-}
-
+.loft-wall-slot:focus-visible .loft-wall-tilt--left,
 .loft-wall-slot:hover .loft-wall-tilt--right,
 .loft-wall-slot:focus-visible .loft-wall-tilt--right {
-  transform: rotateY(-40deg) skewY(2deg) scale(1.04);
+  transform: scale(1.035);
 }
 
 /* Zero-glare virtual frames & archival mats */
@@ -694,6 +680,11 @@ img {
     inset 0 0 0 2px rgba(247, 242, 232, 0.35),
     0 3px 6px rgba(26, 23, 20, 0.4);
   transform: perspective(160px) rotateX(34deg);
+}
+
+.loft-doorway--up .loft-doorway__mat,
+.loft-doorway--down .loft-doorway__mat {
+  width: clamp(42px, 5.4vw, 68px);
 }
 
 .loft-transition-curtain {

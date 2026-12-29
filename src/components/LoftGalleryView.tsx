@@ -38,6 +38,7 @@ import {
   directionFromDelta,
   doorwaysForRoom,
   findNearbyWork,
+  findPressedEdgeExit,
   findTriggeredDoorway,
   hotspotForWall,
   roomNavigationConfig,
@@ -76,37 +77,35 @@ interface WallPlacementStyle {
 }
 
 function wallPlacement(wall: LoftWall, room: LoftRoomMeta): WallPlacementStyle {
+  const slot = room.wallSlots[wall];
   switch (wall) {
     case 'left':
-      return {
-        leftPercent: 10.4,
-        topPercent: room.sideWallTopPercent,
-        wrapperClass: 'loft-wall-slot loft-wall-slot--left',
-        innerClass: 'loft-wall-tilt loft-wall-tilt--left',
-      };
     case 'center-left':
-      return {
-        leftPercent: 37.5,
-        topPercent: room.backWallTopPercent,
-        wrapperClass: 'loft-wall-slot loft-wall-slot--center',
-        innerClass: 'loft-wall-tilt loft-wall-tilt--center',
-      };
     case 'center-right':
-      return {
-        leftPercent: 63.5,
-        topPercent: room.backWallTopPercent,
-        wrapperClass: 'loft-wall-slot loft-wall-slot--center',
-        innerClass: 'loft-wall-tilt loft-wall-tilt--center',
-      };
     case 'right':
       return {
-        leftPercent: 89.6,
-        topPercent: room.sideWallTopPercent,
-        wrapperClass: 'loft-wall-slot loft-wall-slot--right',
-        innerClass: 'loft-wall-tilt loft-wall-tilt--right',
+        leftPercent: slot.leftPercent,
+        topPercent: slot.topPercent,
+        wrapperClass: 'loft-wall-slot loft-wall-slot--center',
+        innerClass: 'loft-wall-tilt loft-wall-tilt--center',
       };
     default:
       return assertNever(wall);
+  }
+}
+
+function doorwayArrow(side: DoorwayTarget['side']): string {
+  switch (side) {
+    case 'left':
+      return '◀';
+    case 'right':
+      return '▶';
+    case 'up':
+      return '▲';
+    case 'down':
+      return '▼';
+    default:
+      return assertNever(side);
   }
 }
 
@@ -185,6 +184,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
       targetRef.current = null;
       pendingInspectRef.current = null;
       pendingDoorwayRef.current = null;
+      keysRef.current.clear();
       doorCooldownUntilRef.current = performance.now() + DOORWAY_COOLDOWN_MS;
 
       roomRef.current = nextRoomId;
@@ -396,9 +396,13 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
         }
       }
 
-      // Check floor doorway threshold crossings during active walking
-      if (moved && nowMs >= doorCooldownUntilRef.current) {
-        const triggered = findTriggeredDoorway(posRef.current, roomRef.current);
+      // Check floor doorway mats and arrow-key edge exits during active walking
+      if (nowMs >= doorCooldownUntilRef.current) {
+        const edgeExit =
+          kx !== 0 || ky !== 0
+            ? findPressedEdgeExit(posRef.current, roomRef.current, kx, ky)
+            : null;
+        const triggered = edgeExit ?? (moved ? findTriggeredDoorway(posRef.current, roomRef.current) : null);
         if (triggered) {
           enterRoom(triggered.targetRoomId, {
             entryPos: triggered.entryPos,
@@ -449,12 +453,12 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
       data-lighting={activeLighting}
       data-finish={finish}
       className="loft-gallery mx-auto w-full max-w-6xl px-3 pb-6 pt-3 sm:px-6 sm:pt-4"
-      aria-label="Walkable three-room photography house, gallery, and mercantile"
+      aria-label="Walkable mid-century living room, gallery, bedroom, and reading room"
     >
-      {/* 3-Room Floor-Plan Navigator (walk through doorways OR hop between rooms directly) */}
+      {/* 4-Room Floor-Plan Navigator (walk through doorways OR hop between rooms directly) */}
       <nav
         aria-label="Connected rooms"
-        className="mb-3 grid grid-cols-3 gap-2"
+        className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4"
       >
         {LOFT_ROOM_ORDER.map((roomId) => {
           const room = LOFT_ROOMS[roomId];
@@ -529,13 +533,15 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
             }}
           >
             <span className="loft-doorway__pill font-mono text-[0.55rem] font-bold uppercase tracking-[0.1em] sm:text-[0.65rem]">
-              {doorway.side === 'left' ? `◀ ${doorway.label}` : `${doorway.label} ▶`}
+              {doorway.side === 'left' || doorway.side === 'up'
+                ? `${doorwayArrow(doorway.side)} ${doorway.label}`
+                : `${doorway.label} ${doorwayArrow(doorway.side)}`}
             </span>
             <span className="loft-doorway__mat" aria-hidden="true" />
           </button>
         ))}
 
-        {/* Four true-to-scale watermarked manifest works hung on the room's walls */}
+        {/* True-to-scale watermarked manifest works hung on the straight-on back wall */}
         {roomWorks.map((work) => {
           const placement = wallPlacement(work.wall, activeRoom);
           const px = framePixelSize(work);
@@ -657,7 +663,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
                 </p>
               </div>
               <p className="font-mono text-[0.66rem] uppercase tracking-[0.09em] text-[#4a453e]">
-                WASD / Arrows · Walk through floor mats to switch rooms · Tap any frame
+                WASD / Arrows · Walk off a doorway edge to change rooms · Tap any frame
               </p>
             </div>
           )}

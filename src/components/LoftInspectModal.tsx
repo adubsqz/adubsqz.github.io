@@ -40,7 +40,7 @@ export default function LoftInspectModal({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         data-testid="loft-inspect-dialog"
-        className="rpg-dialog fixed inset-x-3 top-1/2 z-[120] max-h-[92dvh] w-auto max-w-4xl -translate-y-1/2 overflow-y-auto rounded-none p-0 sm:inset-x-auto sm:left-1/2 sm:w-[calc(100%-2rem)] sm:-translate-x-1/2"
+        className="rpg-dialog fixed inset-x-3 left-3 right-3 top-1/2 z-[120] max-h-[92dvh] w-auto max-w-4xl translate-x-0 -translate-y-1/2 overflow-y-auto rounded-none p-0 sm:inset-x-auto sm:left-1/2 sm:right-auto sm:w-[calc(100%-2rem)] sm:-translate-x-1/2"
       >
         <div className="flex items-start justify-between gap-4 border-b-2 border-[#1a1714] bg-[#ebe3d4] px-4 py-3.5 sm:px-6">
           <DialogHeader className="min-w-0 space-y-1 text-left">

@@ -9,7 +9,7 @@ import {
 } from './framed-wall';
 
 export type WalkDirection = 'up' | 'down' | 'left' | 'right';
-export type DoorwaySide = 'left' | 'right';
+export type DoorwaySide = 'left' | 'right' | 'up' | 'down';
 
 export interface LoftPoint {
   x: number;
@@ -30,7 +30,7 @@ export interface RoomNavigationConfig {
   floorBackMaxX: number;
   floorFrontMinX: number;
   floorFrontMaxX: number;
-  obstacle: ObstacleRect;
+  obstacles: readonly ObstacleRect[];
   initialPos: LoftPoint;
 }
 
@@ -51,130 +51,226 @@ export interface WalkStepResult {
   direction: WalkDirection;
 }
 
-/** Default Gallery floor bounds & bench obstacle (kept exported for clear shared constants). */
-export const FLOOR_MIN_Y = 360;
-export const FLOOR_MAX_Y = 632;
-export const FLOOR_BACK_MIN_X = 256;
-export const FLOOR_BACK_MAX_X = 944;
-export const FLOOR_FRONT_MIN_X = 112;
-export const FLOOR_FRONT_MAX_X = 1088;
+/** Default Gallery floor bounds (kept exported for shared tests). */
+export const FLOOR_MIN_Y = 478;
+export const FLOOR_MAX_Y = 642;
+export const FLOOR_BACK_MIN_X = 78;
+export const FLOOR_BACK_MAX_X = 1122;
+export const FLOOR_FRONT_MIN_X = 52;
+export const FLOOR_FRONT_MAX_X = 1148;
 
 export const BENCH_RECT: ObstacleRect = {
-  minX: 458,
-  maxX: 742,
-  minY: 478,
-  maxY: 590,
+  minX: 368,
+  maxX: 832,
+  minY: 492,
+  maxY: 538,
 };
 
-/** Trainer starts inside The Gallery near the flagship Blue Triptych. */
-export const INITIAL_TRAINER_POS: LoftPoint = { x: 710, y: 392 };
+/** Trainer starts inside the Living Room on the hardwood in front of the coffee table. */
+export const INITIAL_TRAINER_POS: LoftPoint = { x: 600, y: 580 };
 
 /** Proximity radius (in 1200x675 stage pixels) that triggers the Pokemon `[!]` inspect cue. */
-export const INSPECT_RADIUS_PX = 128;
+export const INSPECT_RADIUS_PX = 176;
 
 /** Proximity radius (in 1200x675 stage pixels) that walks through a room doorway mat. */
-export const DOORWAY_TRIGGER_RADIUS_PX = 64;
+export const DOORWAY_TRIGGER_RADIUS_PX = 58;
+
+/** How close the trainer must be to a floor edge before a matching arrow press exits the room. */
+export const EDGE_EXIT_PAD_PX = 22;
 
 function assertNever(value: never): never {
   throw new Error(`Unexpected variant: ${String(value)}`);
 }
 
-/** Returns room-specific floor bounds and furniture collision box matched to each HD-2D room backdrop. */
+const SHARED_FLOOR_X = {
+  floorMaxY: FLOOR_MAX_Y,
+  floorBackMinX: FLOOR_BACK_MIN_X,
+  floorBackMaxX: FLOOR_BACK_MAX_X,
+  floorFrontMinX: FLOOR_FRONT_MIN_X,
+  floorFrontMaxX: FLOOR_FRONT_MAX_X,
+} as const;
+
+/** Returns room-specific floor bounds and furniture collision boxes matched to each straight-on backdrop. */
 export function roomNavigationConfig(roomId: LoftRoomId = DEFAULT_ROOM_ID): RoomNavigationConfig {
   switch (roomId) {
-    case 'house':
+    case 'living':
       return {
-        floorMinY: 326,
-        floorMaxY: 632,
-        floorBackMinX: 256,
-        floorBackMaxX: 944,
-        floorFrontMinX: 112,
-        floorFrontMaxX: 1088,
-        // Cream-linen sofa & walnut coffee table in the lower-center foreground
-        obstacle: { minX: 350, maxX: 850, minY: 416, maxY: 632 },
-        initialPos: { x: 760, y: 360 },
+        ...SHARED_FLOOR_X,
+        floorMinY: 468,
+        obstacles: [
+          // Cream sofa sits against the wall; keep the trainer on the hardwood in front of it
+          { minX: 188, maxX: 708, minY: 468, maxY: 498 },
+          // Floor speakers and hi-fi credenza
+          { minX: 718, maxX: 978, minY: 468, maxY: 508 },
+          // Walnut coffee table
+          { minX: 318, maxX: 652, minY: 492, maxY: 568 },
+          // Brass floor lamp
+          { minX: 78, maxX: 168, minY: 478, maxY: 538 },
+          // Monstera
+          { minX: 1018, maxX: 1142, minY: 478, maxY: 542 },
+        ],
+        initialPos: INITIAL_TRAINER_POS,
       };
     case 'gallery':
       return {
+        ...SHARED_FLOOR_X,
         floorMinY: FLOOR_MIN_Y,
-        floorMaxY: FLOOR_MAX_Y,
-        floorBackMinX: FLOOR_BACK_MIN_X,
-        floorBackMaxX: FLOOR_BACK_MAX_X,
-        floorFrontMinX: FLOOR_FRONT_MIN_X,
-        floorFrontMaxX: FLOOR_FRONT_MAX_X,
-        // Low Japanese oak gallery bench
-        obstacle: BENCH_RECT,
-        initialPos: INITIAL_TRAINER_POS,
+        obstacles: [
+          BENCH_RECT,
+          { minX: 78, maxX: 176, minY: 488, maxY: 542 },
+          { minX: 848, maxX: 948, minY: 488, maxY: 542 },
+          { minX: 1004, maxX: 1142, minY: 488, maxY: 548 },
+        ],
+        initialPos: { x: 600, y: 556 },
       };
-    case 'mercantile':
+    case 'bedroom':
       return {
-        floorMinY: 360,
-        floorMaxY: 632,
-        floorBackMinX: 256,
-        floorBackMaxX: 944,
-        floorFrontMinX: 112,
-        floorFrontMaxX: 1088,
-        // Cedar flat-file print browsing island
-        obstacle: { minX: 432, maxX: 768, minY: 454, maxY: 626 },
-        initialPos: { x: 430, y: 392 },
+        ...SHARED_FLOOR_X,
+        // Platform bed reaches the foreground; walk the hardwood in front of it
+        floorMinY: 556,
+        obstacles: [
+          { minX: 268, maxX: 868, minY: 556, maxY: 562 },
+          // Dresser sits against the right wall, behind the foreground walk strip to Reading.
+          { minX: 1008, maxX: 1148, minY: 556, maxY: 578 },
+        ],
+        initialPos: { x: 600, y: 598 },
+      };
+    case 'reading':
+      return {
+        ...SHARED_FLOOR_X,
+        // Lounge chair sits on the back of the rug; keep the up-exit hall walkable
+        floorMinY: 542,
+        obstacles: [
+          { minX: 1004, maxX: 1142, minY: 542, maxY: 548 },
+        ],
+        initialPos: { x: 600, y: 580 },
       };
     default:
       return assertNever(roomId);
   }
 }
 
+function oppositeSide(side: DoorwaySide): DoorwaySide {
+  switch (side) {
+    case 'left':
+      return 'right';
+    case 'right':
+      return 'left';
+    case 'up':
+      return 'down';
+    case 'down':
+      return 'up';
+    default:
+      return assertNever(side);
+  }
+}
+
+function triggerForSide(side: DoorwaySide, roomId: LoftRoomId): LoftPoint {
+  const cfg = roomNavigationConfig(roomId);
+  const midY = Math.round((cfg.floorMinY + cfg.floorMaxY) / 2);
+  switch (side) {
+    case 'left':
+      return { x: 64, y: midY };
+    case 'right':
+      return { x: 1136, y: midY };
+    case 'up':
+      return { x: 600, y: cfg.floorMinY + 4 };
+    case 'down':
+      return { x: 600, y: cfg.floorMaxY - 8 };
+    default:
+      return assertNever(side);
+  }
+}
+
+function entryDirectionForSide(side: DoorwaySide): WalkDirection {
+  switch (side) {
+    case 'left':
+      return 'left';
+    case 'right':
+      return 'right';
+    case 'up':
+      return 'up';
+    case 'down':
+      return 'down';
+    default:
+      return assertNever(side);
+  }
+}
+
+/** Landing spot just inside the destination doorway, inset from the trigger so we do not bounce back. */
+function entryPosForArrival(arrivalSide: DoorwaySide, roomId: LoftRoomId): LoftPoint {
+  const trigger = triggerForSide(arrivalSide, roomId);
+  const cfg = roomNavigationConfig(roomId);
+  switch (arrivalSide) {
+    case 'left':
+      return clampToLoftFloor({ x: 210, y: trigger.y }, roomId);
+    case 'right':
+      return clampToLoftFloor({ x: 960, y: trigger.y }, roomId);
+    case 'up':
+      return clampToLoftFloor({ x: trigger.x, y: trigger.y + 42 }, roomId);
+    case 'down':
+      // Front mats use a 24px trigger; land far enough inland that a side step cannot bounce back.
+      return clampToLoftFloor({ x: trigger.x, y: cfg.floorMaxY - 52 }, roomId);
+    default:
+      return assertNever(arrivalSide);
+  }
+}
+
+function neighborForSide(roomId: LoftRoomId, side: DoorwaySide): LoftRoomId | null {
+  const meta = LOFT_ROOMS[roomId];
+  switch (side) {
+    case 'left':
+      return meta.leftRoomId;
+    case 'right':
+      return meta.rightRoomId;
+    case 'up':
+      return meta.upRoomId;
+    case 'down':
+      return meta.downRoomId;
+    default:
+      return assertNever(side);
+  }
+}
+
 /** Returns walkable doorways connecting the current room to adjacent rooms. */
 export function doorwaysForRoom(roomId: LoftRoomId): readonly DoorwayTarget[] {
-  const meta = LOFT_ROOMS[roomId];
+  const sides: readonly DoorwaySide[] = ['left', 'right', 'up', 'down'];
   const doorways: DoorwayTarget[] = [];
 
-  if (meta.leftRoomId) {
+  for (const side of sides) {
+    const targetRoomId = neighborForSide(roomId, side);
+    if (!targetRoomId) continue;
+    const arrivalSide = oppositeSide(side);
     doorways.push({
-      side: 'left',
-      targetRoomId: meta.leftRoomId,
-      label: LOFT_ROOMS[meta.leftRoomId].shortName,
-      trigger: { x: 196, y: 582 },
-      entryPos: { x: 924, y: 564 },
-      entryDirection: 'left',
-    });
-  }
-
-  if (meta.rightRoomId) {
-    const rightTriggerX = roomId === 'house' ? 928 : 1004;
-    doorways.push({
-      side: 'right',
-      targetRoomId: meta.rightRoomId,
-      label: LOFT_ROOMS[meta.rightRoomId].shortName,
-      trigger: { x: rightTriggerX, y: 582 },
-      entryPos: { x: 268, y: 564 },
-      entryDirection: 'right',
+      side,
+      targetRoomId,
+      label: LOFT_ROOMS[targetRoomId].shortName,
+      trigger: triggerForSide(side, roomId),
+      entryPos: entryPosForArrival(arrivalSide, targetRoomId),
+      entryDirection: entryDirectionForSide(side),
     });
   }
 
   return doorways;
 }
 
-/** Returns the standing inspection spot in front of each of the four wall slots. */
+/** Returns the standing inspection spot in front of each of the four back-wall slots. */
 export function hotspotForWall(
   wall: LoftWall,
   roomId: LoftRoomId = DEFAULT_ROOM_ID,
 ): LoftPoint {
-  const backY = roomId === 'house' ? 356 : 386;
-  switch (wall) {
-    case 'left':
-      return { x: 246, y: 468 };
-    case 'center-left':
-      return { x: 446, y: backY };
-    case 'center-right':
-      return { x: 754, y: backY };
-    case 'right':
-      return { x: 954, y: 468 };
-    default:
-      return assertNever(wall);
-  }
+  const slot = LOFT_ROOMS[roomId].wallSlots[wall];
+  const cfg = roomNavigationConfig(roomId);
+  return clampToLoftFloor(
+    {
+      x: (slot.leftPercent / 100) * LOFT_STAGE_WIDTH,
+      y: cfg.floorMinY + 28,
+    },
+    roomId,
+  );
 }
 
-/** Computes horizontal walkable limits at a given depth `y` (perspective trapezoid). */
+/** Computes horizontal walkable limits at a given depth `y` (mild straight-on trapezoid). */
 export function floorXBoundsAt(
   y: number,
   roomId: LoftRoomId = DEFAULT_ROOM_ID,
@@ -187,7 +283,28 @@ export function floorXBoundsAt(
   return { minX, maxX };
 }
 
-/** Clamps any point inside the room's walkable hardwood floor and outside its center furniture. */
+function pushOutOfObstacle(
+  x: number,
+  y: number,
+  obs: ObstacleRect,
+  floorMaxY: number,
+): { x: number; y: number } {
+  const insideObstacle = x > obs.minX && x < obs.maxX && y > obs.minY && y < obs.maxY;
+  if (!insideObstacle) return { x, y };
+
+  const distTop = Math.abs(y - obs.minY);
+  const distBottom = obs.maxY < floorMaxY ? Math.abs(obs.maxY - y) : Infinity;
+  const distLeft = Math.abs(x - obs.minX);
+  const distRight = Math.abs(obs.maxX - x);
+  const nearest = Math.min(distTop, distBottom, distLeft, distRight);
+
+  if (nearest === distTop) return { x, y: obs.minY };
+  if (nearest === distBottom) return { x, y: obs.maxY };
+  if (nearest === distLeft) return { x: obs.minX, y };
+  return { x: obs.maxX, y };
+}
+
+/** Clamps any point inside the room's walkable hardwood floor and outside furniture. */
 export function clampToLoftFloor(
   point: LoftPoint,
   roomId: LoftRoomId = DEFAULT_ROOM_ID,
@@ -197,21 +314,15 @@ export function clampToLoftFloor(
   const { minX, maxX } = floorXBoundsAt(y, roomId);
   let x = Math.min(maxX, Math.max(minX, point.x));
 
-  const obs = cfg.obstacle;
-  const insideObstacle = x > obs.minX && x < obs.maxX && y > obs.minY && y < obs.maxY;
-
-  if (insideObstacle) {
-    const distTop = Math.abs(y - obs.minY);
-    const distBottom = obs.maxY < cfg.floorMaxY ? Math.abs(obs.maxY - y) : Infinity;
-    const distLeft = Math.abs(x - obs.minX);
-    const distRight = Math.abs(obs.maxX - x);
-    const nearest = Math.min(distTop, distBottom, distLeft, distRight);
-
-    if (nearest === distTop) y = obs.minY;
-    else if (nearest === distBottom) y = obs.maxY;
-    else if (nearest === distLeft) x = obs.minX;
-    else x = obs.maxX;
+  for (const obs of cfg.obstacles) {
+    const pushed = pushOutOfObstacle(x, y, obs, cfg.floorMaxY);
+    x = pushed.x;
+    y = pushed.y;
   }
+
+  const reb = floorXBoundsAt(y, roomId);
+  x = Math.min(reb.maxX, Math.max(reb.minX, x));
+  y = Math.min(cfg.floorMaxY, Math.max(cfg.floorMinY, y));
 
   return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
 }
@@ -312,10 +423,57 @@ export function findTriggeredDoorway(
   const doorways = doorwaysForRoom(roomId);
   for (const doorway of doorways) {
     const dist = Math.hypot(pos.x - doorway.trigger.x, pos.y - doorway.trigger.y);
-    if (dist <= radiusPx) {
+    const limit =
+      doorway.side === 'up' || doorway.side === 'down' ? Math.min(radiusPx, 24) : radiusPx;
+    if (dist <= limit) {
       return doorway;
     }
   }
+  return null;
+}
+
+/**
+ * Pokemon indoor edge walk: if the trainer is pressed against a connected edge
+ * and the held arrow/WASD direction points out of the room, return that doorway.
+ * Inspect hotspots sit inland of the back-edge pad so walking up to a frame
+ * does not change rooms unless the trainer keeps walking into the wall.
+ */
+export function findPressedEdgeExit(
+  pos: LoftPoint,
+  roomId: LoftRoomId,
+  kx: number,
+  ky: number,
+  padPx: number = EDGE_EXIT_PAD_PX,
+): DoorwayTarget | null {
+  const cfg = roomNavigationConfig(roomId);
+  const { minX, maxX } = floorXBoundsAt(pos.y, roomId);
+  const doorways = doorwaysForRoom(roomId);
+
+  for (const doorway of doorways) {
+    switch (doorway.side) {
+      case 'left':
+        if (kx < 0 && pos.x <= minX + padPx) return doorway;
+        break;
+      case 'right':
+        if (kx > 0 && pos.x >= maxX - padPx) return doorway;
+        break;
+      case 'up':
+        // Full-width back-edge exit so a side-door arrival can still walk up.
+        if (ky < 0 && pos.y <= cfg.floorMinY + padPx) {
+          return doorway;
+        }
+        break;
+      case 'down':
+        // Front edge is a full-width exit so returning from a side room can still walk down.
+        if (ky > 0 && pos.y >= cfg.floorMaxY - padPx) {
+          return doorway;
+        }
+        break;
+      default:
+        return assertNever(doorway.side);
+    }
+  }
+
   return null;
 }
 
@@ -324,5 +482,5 @@ export function spriteDepthScale(y: number, roomId: LoftRoomId = DEFAULT_ROOM_ID
   const cfg = roomNavigationConfig(roomId);
   const clampedY = Math.min(cfg.floorMaxY, Math.max(cfg.floorMinY, y));
   const t = (clampedY - cfg.floorMinY) / (cfg.floorMaxY - cfg.floorMinY);
-  return Number((0.86 + t * 0.24).toFixed(3));
+  return Number((0.9 + t * 0.18).toFixed(3));
 }

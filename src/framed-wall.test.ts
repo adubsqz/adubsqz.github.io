@@ -43,17 +43,20 @@ function collectManifestPaths(): Set<string> {
 }
 
 describe('framed-wall multi-room catalog, physical scale, and lighting engine', () => {
-  it('defines three interconnected rooms with 4 real watermarked manifest works per room (12 total)', () => {
-    expect(LOFT_ROOM_ORDER).toEqual(['house', 'gallery', 'mercantile']);
-    expect(DEFAULT_ROOM_ID).toBe('gallery');
-    expect(FRAMED_WORKS).toHaveLength(12);
+  it('defines four interconnected rooms with 3-5 real watermarked manifest works per room', () => {
+    expect(LOFT_ROOM_ORDER).toEqual(['living', 'gallery', 'bedroom', 'reading']);
+    expect(DEFAULT_ROOM_ID).toBe('living');
+    expect(FRAMED_WORKS).toHaveLength(16);
 
     const manifestPaths = collectManifestPaths();
     for (const roomId of LOFT_ROOM_ORDER) {
       const works = worksForRoom(roomId);
-      expect(works).toHaveLength(4);
+      expect(works.length).toBeGreaterThanOrEqual(3);
+      expect(works.length).toBeLessThanOrEqual(5);
       expect(works.map((w) => w.wall)).toEqual(['left', 'center-left', 'center-right', 'right']);
-      expect(LOFT_ROOMS[roomId].backdropSrc).toMatch(/^\/loft\/room-(house|gallery|mercantile)\.jpg$/);
+      expect(LOFT_ROOMS[roomId].backdropSrc).toMatch(
+        /^\/loft\/room-(living|gallery|bedroom|reading)\.jpg$/,
+      );
       for (const work of works) {
         expect(work.plates.length).toBeGreaterThanOrEqual(1);
         for (const plate of work.plates) {
@@ -122,9 +125,10 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
     const triptych = FRAMED_WORKS.find((w) => w.id === 'azure-study-triptych')!;
 
     expect(formatDimensionsInches(loam)).toBe('16″ × 20″ (L × W)');
-    expect(roomLabel('house')).toBe('The House');
-    expect(roomLabel('gallery')).toBe('The Gallery');
-    expect(roomLabel('mercantile')).toBe('The Mercantile');
+    expect(roomLabel('living')).toBe('Living Room');
+    expect(roomLabel('gallery')).toBe('Gallery');
+    expect(roomLabel('bedroom')).toBe('Bedroom');
+    expect(roomLabel('reading')).toBe('Reading Room');
     expect(lightingMoodLabel('morning')).toBe('Morning');
     expect(lightingMoodLabel('golden-hour')).toBe('Golden Hour');
     expect(lightingMoodLabel('evening')).toBe('Evening');
@@ -138,10 +142,10 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
     expect(framedFormatLabel('singular')).toBe('Singular');
     expect(framedFormatLabel('triptych')).toBe('Triptych');
     expect(framedFormatLabel('mosaic')).toBe('Mosaic');
-    expect(loftWallLabel('left')).toBe('Left Wall');
+    expect(loftWallLabel('left')).toBe('Back Wall · Far Left');
     expect(loftWallLabel('center-left')).toBe('Back Wall · Left');
     expect(loftWallLabel('center-right')).toBe('Back Wall · Right');
-    expect(loftWallLabel('right')).toBe('Right Wall');
+    expect(loftWallLabel('right')).toBe('Back Wall · Far Right');
 
     const photo = toInquiryPhoto(loam);
     expect(photo.id).toBe('loam-stone-relief');
@@ -149,7 +153,7 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
     expect(photo.masterWidth).toBe(6305);
 
     const notes = buildWorkInquiryNotes(triptych, 'gold');
-    expect(notes).toContain('Room: The Gallery');
+    expect(notes).toContain('Room: Gallery');
     expect(notes).toContain('Azure Study — Blue Triptych');
     expect(notes).toContain('Triptych');
     expect(notes).toContain('30″ × 12″ (L × W)');

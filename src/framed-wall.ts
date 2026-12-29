@@ -1,6 +1,6 @@
 import type { Photo } from './types';
 
-export type LoftRoomId = 'house' | 'gallery' | 'mercantile';
+export type LoftRoomId = 'living' | 'gallery' | 'bedroom' | 'reading';
 export type FramedFormat = 'singular' | 'triptych' | 'mosaic';
 export type FrameFinish = 'oak' | 'matte-black' | 'gold';
 export type LoftWall = 'left' | 'center-left' | 'center-right' | 'right';
@@ -41,19 +41,26 @@ export interface FramedWork {
   placeholderNote?: string;
 }
 
+export interface WallSlotPlacement {
+  leftPercent: number;
+  topPercent: number;
+}
+
 export interface LoftRoomMeta {
   id: LoftRoomId;
-  number: '01' | '02' | '03';
+  number: '01' | '02' | '03' | '04';
   name: string;
   shortName: string;
   districtTag: string;
   vibe: string;
   backdropSrc: string;
   backdropAlt: string;
-  backWallTopPercent: number;
-  sideWallTopPercent: number;
+  /** Straight-on back-wall hang positions for the four slots. */
+  wallSlots: Record<LoftWall, WallSlotPlacement>;
   leftRoomId: LoftRoomId | null;
   rightRoomId: LoftRoomId | null;
+  upRoomId: LoftRoomId | null;
+  downRoomId: LoftRoomId | null;
 }
 
 export interface PixelDimensions {
@@ -87,59 +94,104 @@ export const ROOM_SOFA_TOP_PERCENT = 44.5;
 
 /**
  * Consistent pixels-per-inch scale for framed works hung inside the 1200x675 room stage.
- * Keeps all four framed works per room strictly proportional to one another by physical inches
- * while leaving clean limewash plaster breathing room around track lights and wainscoting.
+ * Keeps framed works in each room strictly proportional to one another by physical inches
+ * while leaving clean plaster breathing room above mid-century furniture.
  */
 export const LOFT_WALL_PPI = 5.4;
 
-export const DEFAULT_ROOM_ID: LoftRoomId = 'gallery';
-export const LOFT_ROOM_ORDER: readonly LoftRoomId[] = ['house', 'gallery', 'mercantile'];
+export const DEFAULT_ROOM_ID: LoftRoomId = 'living';
+export const LOFT_ROOM_ORDER: readonly LoftRoomId[] = ['living', 'gallery', 'bedroom', 'reading'];
 
-export const LOFT_BACKDROP_SRC = `${publicBase}/loft/room-gallery.jpg`;
+export const LOFT_BACKDROP_SRC = `${publicBase}/loft/room-living.jpg`;
 export const ROOM_SOFA_BACKDROP_SRC = `${publicBase}/loft/room-scale-sofa.jpg`;
 
+const BACK_WALL_SLOTS: Record<LoftWall, WallSlotPlacement> = {
+  // Hang high enough that the tall triptych clears the brass lamp shades.
+  left: { leftPercent: 26.5, topPercent: 14 },
+  'center-left': { leftPercent: 42.5, topPercent: 14 },
+  'center-right': { leftPercent: 58.5, topPercent: 14 },
+  right: { leftPercent: 74.5, topPercent: 14 },
+};
+
 export const LOFT_ROOMS: Record<LoftRoomId, LoftRoomMeta> = {
-  house: {
-    id: 'house',
+  living: {
+    id: 'living',
     number: '01',
-    name: 'The House',
-    shortName: 'House',
-    districtTag: 'Living Room · Quiet Color',
-    vibe: 'Warm oak floors, linen sofa, and calm coastal & dusk studies easy to picture at home.',
-    backdropSrc: `${publicBase}/loft/room-house.jpg`,
-    backdropAlt: 'Sunlit Tokyo-minimalist living room with warm plaster walls, cream sofa, and oak floorboards',
-    backWallTopPercent: 24,
-    sideWallTopPercent: 37,
+    name: 'Living Room',
+    shortName: 'Living',
+    districtTag: 'Listening Room · Sofa & Hi-Fi',
+    vibe: 'Cream 84″ sofa, walnut tables, and a 1960s turntable, receiver, and floor speakers under calm home-scale studies.',
+    backdropSrc: `${publicBase}/loft/room-living.jpg`,
+    backdropAlt:
+      'Straight-on mid-century living room with cream sofa, walnut coffee table, Technics-style turntable, receiver, and floor speakers',
+    wallSlots: {
+      left: { leftPercent: 22, topPercent: 16.5 },
+      'center-left': { leftPercent: 40, topPercent: 16.5 },
+      'center-right': { leftPercent: 58, topPercent: 16.5 },
+      right: { leftPercent: 76.5, topPercent: 16.5 },
+    },
     leftRoomId: null,
     rightRoomId: 'gallery',
+    upRoomId: null,
+    downRoomId: 'bedroom',
   },
   gallery: {
     id: 'gallery',
     number: '02',
-    name: 'The Gallery',
+    name: 'Gallery',
     shortName: 'Gallery',
-    districtTag: 'Exhibition Hall · Signature Works',
-    vibe: 'Chic sunlit plaster hall spotlighting monochrome architecture, the blue triptych, and Gothic tracery.',
+    districtTag: 'Exhibition Room · Signature Works',
+    vibe: 'Same eye-level plaster wall as the sofa room, hung with monochrome architecture, the blue triptych, and Gothic tracery.',
     backdropSrc: `${publicBase}/loft/room-gallery.jpg`,
-    backdropAlt: 'Chic sunlit Tokyo-inspired photography gallery with three plaster walls, track lighting, and herringbone oak floor',
-    backWallTopPercent: 28,
-    sideWallTopPercent: 34,
-    leftRoomId: 'house',
-    rightRoomId: 'mercantile',
-  },
-  mercantile: {
-    id: 'mercantile',
-    number: '03',
-    name: 'The Mercantile',
-    shortName: 'Mercantile',
-    districtTag: 'Print Shop · Neon & Redscale',
-    vibe: 'Daikanyama-style neighborhood print shop with cedar flat-files, night marquees, neon, and Harmon Redscale.',
-    backdropSrc: `${publicBase}/loft/room-mercantile.jpg`,
-    backdropAlt: 'Tokyo Daikanyama-style artisanal print shop and mercantile with cedar wainscoting, flat-file cabinet, and warm brass pendants',
-    backWallTopPercent: 29,
-    sideWallTopPercent: 32,
-    leftRoomId: 'gallery',
+    backdropAlt:
+      'Straight-on mid-century gallery room with walnut bench, brass floor lamps, monstera, and a blank plaster wall',
+    wallSlots: BACK_WALL_SLOTS,
+    leftRoomId: 'living',
     rightRoomId: null,
+    upRoomId: null,
+    downRoomId: 'reading',
+  },
+  bedroom: {
+    id: 'bedroom',
+    number: '03',
+    name: 'Bedroom',
+    shortName: 'Bedroom',
+    districtTag: 'Quiet Room · Dusk & Soft Frames',
+    vibe: 'Low walnut platform bed, linen, and quieter dusk, botanical, and intimate frames.',
+    backdropSrc: `${publicBase}/loft/room-bedroom.jpg`,
+    backdropAlt:
+      'Straight-on mid-century bedroom with walnut platform bed, linen bedding, teak nightstands, and a blank plaster wall',
+    wallSlots: {
+      left: { leftPercent: 23, topPercent: 15.5 },
+      'center-left': { leftPercent: 40.5, topPercent: 15.5 },
+      'center-right': { leftPercent: 58.5, topPercent: 15.5 },
+      right: { leftPercent: 76, topPercent: 15.5 },
+    },
+    leftRoomId: null,
+    rightRoomId: 'reading',
+    upRoomId: 'living',
+    downRoomId: null,
+  },
+  reading: {
+    id: 'reading',
+    number: '04',
+    name: 'Reading Room',
+    shortName: 'Reading',
+    districtTag: 'Study · Still & Literary Frames',
+    vibe: 'Walnut bookcase, teak lounge chair, and a smaller hi-fi under still, thoughtful photographs.',
+    backdropSrc: `${publicBase}/loft/room-reading.jpg`,
+    backdropAlt:
+      'Straight-on mid-century reading room with walnut bookcase, lounge chair, compact turntable credenza, and a blank plaster wall',
+    wallSlots: {
+      left: { leftPercent: 38, topPercent: 16 },
+      'center-left': { leftPercent: 52.5, topPercent: 16 },
+      'center-right': { leftPercent: 67, topPercent: 16 },
+      right: { leftPercent: 81.5, topPercent: 16 },
+    },
+    leftRoomId: 'bedroom',
+    rightRoomId: null,
+    upRoomId: 'gallery',
+    downRoomId: null,
   },
 };
 
@@ -161,7 +213,7 @@ export function stillLifeAssetUrl(manifestPath: string): string {
 }
 
 /**
- * Twelve curated framed works spanning three interconnected rooms (4 per room).
+ * Sixteen curated framed works spanning four interconnected mid-century rooms (4 per room).
  * Every plate uses an already-resized, ©-watermarked photograph from `src/gallery-manifest.json`.
  *
  * HOW TO UPDATE MEASUREMENTS OR EXTERNAL BUY LINKS:
@@ -171,10 +223,10 @@ export function stillLifeAssetUrl(manifestPath: string): string {
  *    When omitted, "Buy now" opens the existing print quote inquiry modal instead.
  */
 export const FRAMED_WORKS: readonly FramedWork[] = [
-  // ── 01 · THE HOUSE (Quiet color, greenery, coastal stillness & dusk warmth) ──────────────
+  // ── 01 · LIVING ROOM (Calm home-scale color & architectural studies) ──────────────
   {
-    id: 'house-creekside-mint',
-    roomId: 'house',
+    id: 'living-creekside-mint',
+    roomId: 'living',
     slotIndex: 1,
     title: 'Creekside Mint',
     subtitle: 'Sun-dappled mint timber facade framed by overhanging creek greenery.',
@@ -191,8 +243,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     ],
   },
   {
-    id: 'house-driftwood-wash',
-    roomId: 'house',
+    id: 'living-driftwood-wash',
+    roomId: 'living',
     slotIndex: 2,
     title: 'Driftwood in the Wash',
     subtitle: 'Quiet coastal mist and weathered driftwood along pale shoreline sand.',
@@ -209,8 +261,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     ],
   },
   {
-    id: 'house-fog-beach-figures',
-    roomId: 'house',
+    id: 'living-fog-beach-figures',
+    roomId: 'living',
     slotIndex: 3,
     title: 'Fog Beach Figures',
     subtitle: 'Minimalist silhouettes drifting through pale morning ocean haze.',
@@ -227,25 +279,25 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     ],
   },
   {
-    id: 'house-backyard-pool-dusk',
-    roomId: 'house',
+    id: 'living-ka-water-tower',
+    roomId: 'living',
     slotIndex: 4,
-    title: 'Backyard Pool — Dusk',
-    subtitle: 'Warm evening turquoise water settling under twilight pines.',
+    title: 'Water Tower Through Leaves',
+    subtitle: 'A neighborhood water tower framed by summer canopy and warm sky.',
     format: 'singular',
     wall: 'right',
-    widthInches: 20,
-    heightInches: 16,
+    widthInches: 16,
+    heightInches: 22,
     matInches: 2,
     plates: [
       {
-        manifestPath: 'color/backyard-pool-dusk.jpg',
-        alt: 'Still backyard swimming pool glowing softly at dusk',
+        manifestPath: 'color/ka-water-tower.jpg',
+        alt: 'Water tower rising through dense green foliage against a pale sky',
       },
     ],
   },
 
-  // ── 02 · THE GALLERY (Signature monochrome architecture, Blue Triptych & Gothic Mosaic) ──
+  // ── 02 · GALLERY (Signature monochrome architecture, Blue Triptych & Gothic Mosaic) ──
   {
     id: 'loam-stone-relief',
     roomId: 'gallery',
@@ -338,53 +390,51 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     ],
   },
 
-  // ── 03 · THE MERCANTILE (Tokyo-inspired print shop: Neon, Chinatown Dusk, Marquee & Redscale) ─
+  // ── 03 · BEDROOM (Quieter dusk, botanical, and intimate frames) ─
   {
-    id: 'mercantile-chinatown-dusk',
-    roomId: 'mercantile',
+    id: 'bedroom-pool-dusk',
+    roomId: 'bedroom',
     slotIndex: 1,
-    title: 'Chinatown Dusk',
-    subtitle: 'Blue-hour intersection lit by storefront awnings and warm traffic amber.',
+    title: 'Backyard Pool — Dusk',
+    subtitle: 'Warm evening turquoise water settling under twilight pines.',
     format: 'singular',
     wall: 'left',
-    widthInches: 22,
+    widthInches: 20,
     heightInches: 16,
     matInches: 2,
     plates: [
       {
-        manifestPath: 'color/00033195-ames-chinatown.jpg',
-        alt: 'Chinatown street corner at dusk with glowing storefront signage and traffic lights',
-        masterWidth: 6774,
-        masterHeight: 4492,
+        manifestPath: 'color/backyard-pool-dusk.jpg',
+        alt: 'Still backyard swimming pool glowing softly at dusk',
       },
     ],
   },
   {
-    id: 'mercantile-neon-moon',
-    roomId: 'mercantile',
+    id: 'bedroom-ivy',
+    roomId: 'bedroom',
     slotIndex: 2,
-    title: 'Neon Moon',
-    subtitle: 'Emerald crescent neon and ruby bands floating in ink-black night.',
+    title: 'Ivy',
+    subtitle: 'A quiet overhead portrait in soft daylight and linen.',
     format: 'singular',
     wall: 'center-left',
-    widthInches: 22,
-    heightInches: 16,
+    widthInches: 16,
+    heightInches: 22,
     matInches: 2,
     plates: [
       {
-        manifestPath: 'color/00033195-ames-neon-moon.jpg',
-        alt: 'Glowing emerald neon crescent moon with red and gold light bands at night',
-        masterWidth: 6774,
-        masterHeight: 4492,
+        manifestPath: 'color/ivy.jpg',
+        alt: 'Overhead portrait of a person with reddish hair resting on pale linen',
+        masterWidth: 4492,
+        masterHeight: 6774,
       },
     ],
   },
   {
-    id: 'mercantile-nitehawk-marquee',
-    roomId: 'mercantile',
+    id: 'bedroom-railing-light',
+    roomId: 'bedroom',
     slotIndex: 3,
-    title: 'Nitehawk Marquee',
-    subtitle: 'Crimson cinema lettering glowing across an evening neighborhood block.',
+    title: 'Railing Light Leak',
+    subtitle: 'Warm interior slats and a violet light leak across a quiet landing.',
     format: 'singular',
     wall: 'center-right',
     widthInches: 22,
@@ -392,19 +442,17 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     matInches: 2,
     plates: [
       {
-        manifestPath: 'color/nitehawk-marquee.jpg',
-        alt: 'Illuminated red and cream Nitehawk cinema marquee at night',
-        masterWidth: 6305,
-        masterHeight: 4181,
+        manifestPath: 'color/railing-light-leak.jpg',
+        alt: 'Interior railing and window blinds crossed by a violet film light leak',
       },
     ],
   },
   {
-    id: 'mercantile-redscale-ferry',
-    roomId: 'mercantile',
+    id: 'bedroom-creeper-wall',
+    roomId: 'bedroom',
     slotIndex: 4,
-    title: 'Harmon Redscale Ferry',
-    subtitle: 'Experimental crimson-amber redscale 35mm harbor crossing.',
+    title: 'Creeper Wall',
+    subtitle: 'Ivy climbing a pale garden wall in late-afternoon green.',
     format: 'singular',
     wall: 'right',
     widthInches: 16,
@@ -412,14 +460,92 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     matInches: 2,
     plates: [
       {
-        manifestPath: 'redscale/redscale-19-harmon-red-ferry.jpg',
-        alt: 'Harmon Redscale 35mm film study of a commuter ferry crossing harbor water in deep crimson tones',
+        manifestPath: 'color/creeper-wall.jpg',
+        alt: 'Green ivy spreading across a pale garden wall with leaf shadows',
+      },
+    ],
+  },
+
+  // ── 04 · READING ROOM (Thoughtful, still, literary-feeling frames) ─
+  {
+    id: 'reading-kiln-night',
+    roomId: 'reading',
+    slotIndex: 1,
+    title: 'Kiln — Empty Tables',
+    subtitle: 'Night tables and chairs waiting under a lit bridge, still and unoccupied.',
+    format: 'singular',
+    wall: 'left',
+    widthInches: 22,
+    heightInches: 16,
+    matInches: 2.25,
+    plates: [
+      {
+        manifestPath: 'bw/30570008-kiln.JPG',
+        alt: 'Black-and-white night view of empty cafe tables beneath a lit bridge',
+        masterWidth: 6305,
+        masterHeight: 4181,
+      },
+    ],
+  },
+  {
+    id: 'reading-rain-puddle',
+    roomId: 'reading',
+    slotIndex: 2,
+    title: 'Rain Puddle Ripples',
+    subtitle: 'A fallen branch and autumn leaves ringing a rain-dark puddle.',
+    format: 'singular',
+    wall: 'center-left',
+    widthInches: 20,
+    heightInches: 16,
+    matInches: 2,
+    plates: [
+      {
+        manifestPath: 'color/rain-puddle-ripples.jpg',
+        alt: 'Raindrops rippling a puddle scattered with autumn leaves and a thin branch',
+      },
+    ],
+  },
+  {
+    id: 'reading-moth-mirror',
+    roomId: 'reading',
+    slotIndex: 3,
+    title: 'Moth — Convex Mirror',
+    subtitle: 'A quiet self-portrait held inside a round street mirror.',
+    format: 'singular',
+    wall: 'center-right',
+    widthInches: 22,
+    heightInches: 16,
+    matInches: 2,
+    plates: [
+      {
+        manifestPath: 'bw/000220500023-moth.jpg',
+        alt: 'Black-and-white self-portrait reflected in a convex circular street mirror',
+        masterWidth: 6728,
+        masterHeight: 4461,
+      },
+    ],
+  },
+  {
+    id: 'reading-chrome-orbs',
+    roomId: 'reading',
+    slotIndex: 4,
+    title: 'Chrome Orbs',
+    subtitle: 'Mirrored spheres stacking a warped city skyline in winter branches.',
+    format: 'singular',
+    wall: 'right',
+    widthInches: 22,
+    heightInches: 16,
+    matInches: 2,
+    plates: [
+      {
+        manifestPath: 'bw/bw-02-000230040012.jpg',
+        alt: 'Black-and-white chrome spheres reflecting buildings and bare winter trees',
       },
     ],
   },
 ];
 
-/** Returns the four curated framed works hung inside a given room. */
+/** Returns the curated framed works hung inside a given room. */
 export function worksForRoom(roomId: LoftRoomId): readonly FramedWork[] {
   return FRAMED_WORKS.filter((work) => work.roomId === roomId);
 }
@@ -489,12 +615,14 @@ export function resolveActiveLighting(
 
 export function roomLabel(roomId: LoftRoomId): string {
   switch (roomId) {
-    case 'house':
-      return LOFT_ROOMS.house.name;
+    case 'living':
+      return LOFT_ROOMS.living.name;
     case 'gallery':
       return LOFT_ROOMS.gallery.name;
-    case 'mercantile':
-      return LOFT_ROOMS.mercantile.name;
+    case 'bedroom':
+      return LOFT_ROOMS.bedroom.name;
+    case 'reading':
+      return LOFT_ROOMS.reading.name;
     default:
       return assertNever(roomId);
   }
@@ -557,13 +685,13 @@ export function framedFormatLabel(format: FramedFormat): string {
 export function loftWallLabel(wall: LoftWall): string {
   switch (wall) {
     case 'left':
-      return 'Left Wall';
+      return 'Back Wall · Far Left';
     case 'center-left':
       return 'Back Wall · Left';
     case 'center-right':
       return 'Back Wall · Right';
     case 'right':
-      return 'Right Wall';
+      return 'Back Wall · Far Right';
     default:
       return assertNever(wall);
   }

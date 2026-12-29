@@ -7,49 +7,53 @@ import LoftInspectModal from './LoftInspectModal';
 import LoftTrainerSprite from './LoftTrainerSprite';
 
 describe('LoftGalleryView', () => {
-  it('renders The Gallery with four watermarked manifest works, connected room tabs, and local lighting', () => {
+  it('renders the Living Room with four watermarked manifest works, connected room tabs, and local lighting', () => {
     const morning = new Date(2026, 6, 1, 9, 30);
     render(<LoftGalleryView now={morning} />);
 
     const gallery = screen.getByTestId('loft-gallery');
     expect(gallery).toHaveAttribute('data-ground', 'grain-paper');
-    expect(gallery).toHaveAttribute('data-room', 'gallery');
+    expect(gallery).toHaveAttribute('data-room', 'living');
     expect(gallery).toHaveAttribute('data-lighting', 'morning');
     expect(gallery).toHaveAttribute('data-finish', 'oak');
 
     const works = screen.getAllByTestId('loft-framed-work');
     expect(works).toHaveLength(4);
     expect(screen.getByTestId('loft-trainer')).toBeInTheDocument();
-    // 1 left + 1 center-left + 3 triptych plates + 1 right mosaic = 6 plates in The Gallery
-    expect(screen.getAllByTestId('framed-water-stamp').length).toBe(6);
+    expect(screen.getAllByTestId('framed-water-stamp').length).toBe(4);
 
-    // Gallery connects to House on the left and Mercantile on the right
-    expect(screen.getByTestId('room-doorway-left')).toBeInTheDocument();
     expect(screen.getByTestId('room-doorway-right')).toBeInTheDocument();
+    expect(screen.getByTestId('room-doorway-down')).toBeInTheDocument();
+    expect(screen.queryByTestId('room-doorway-left')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('room-doorway-up')).not.toBeInTheDocument();
   });
 
-  it('switches cleanly between The House, The Gallery, and The Mercantile with vibe-matched photos', async () => {
+  it('switches cleanly between Living Room, Gallery, Bedroom, and Reading Room', async () => {
     const user = userEvent.setup();
     render(<LoftGalleryView now={new Date(2026, 6, 1, 16, 30)} />);
 
     const gallery = screen.getByTestId('loft-gallery');
-    expect(gallery).toHaveAttribute('data-room', 'gallery');
+    expect(gallery).toHaveAttribute('data-room', 'living');
 
-    // Switch to The House
-    await user.click(screen.getByTestId('room-tab-house'));
-    expect(gallery).toHaveAttribute('data-room', 'house');
+    await user.click(screen.getByTestId('room-tab-gallery'));
+    expect(gallery).toHaveAttribute('data-room', 'gallery');
     expect(screen.getAllByTestId('loft-framed-work')).toHaveLength(4);
-    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/01 · The House/i);
-    expect(screen.queryByTestId('room-doorway-left')).not.toBeInTheDocument();
+    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/02 · Gallery/i);
+    expect(screen.getByTestId('room-doorway-left')).toBeInTheDocument();
+    expect(screen.getByTestId('room-doorway-down')).toBeInTheDocument();
+    expect(screen.getAllByTestId('framed-water-stamp').length).toBe(6);
+
+    await user.click(screen.getByTestId('room-tab-bedroom'));
+    expect(gallery).toHaveAttribute('data-room', 'bedroom');
+    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/03 · Bedroom/i);
+    expect(screen.getByTestId('room-doorway-up')).toBeInTheDocument();
     expect(screen.getByTestId('room-doorway-right')).toBeInTheDocument();
 
-    // Switch to The Mercantile
-    await user.click(screen.getByTestId('room-tab-mercantile'));
-    expect(gallery).toHaveAttribute('data-room', 'mercantile');
-    expect(screen.getAllByTestId('loft-framed-work')).toHaveLength(4);
-    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/03 · The Mercantile/i);
+    await user.click(screen.getByTestId('room-tab-reading'));
+    expect(gallery).toHaveAttribute('data-room', 'reading');
+    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/04 · Reading Room/i);
     expect(screen.getByTestId('room-doorway-left')).toBeInTheDocument();
-    expect(screen.queryByTestId('room-doorway-right')).not.toBeInTheDocument();
+    expect(screen.getByTestId('room-doorway-up')).toBeInTheDocument();
   });
 
   it('toggles time-of-day window lighting and frame finish live', async () => {
@@ -79,9 +83,9 @@ describe('LoftGalleryView', () => {
     const user = userEvent.setup();
     render(<LoftGalleryView now={new Date(2026, 6, 1, 17, 30)} />);
 
-    // Trainer starts near the Azure Study Blue Triptych in The Gallery, so [!] is ready.
+    await user.click(screen.getByTestId('room-tab-gallery'));
     expect(screen.getByTestId('trainer-interact-cue')).toBeInTheDocument();
-    await user.click(screen.getByTestId('trainer-interact-cue'));
+    await user.click(screen.getAllByTestId('loft-framed-work')[2]);
 
     const dialog = await screen.findByTestId('loft-inspect-dialog');
     expect(within(dialog).getByTestId('inspect-dimensions')).toHaveTextContent('30″ × 12″ (L × W)');
@@ -89,21 +93,17 @@ describe('LoftGalleryView', () => {
     expect(within(dialog).getByTestId('close-inspect-stage')).toBeInTheDocument();
     expect(within(dialog).getAllByTestId('framed-water-stamp').length).toBeGreaterThanOrEqual(3);
 
-    // Toggle Room Scale preview
     await user.click(within(dialog).getByTestId('room-scale-toggle'));
     expect(within(dialog).getByTestId('room-scale-stage')).toBeInTheDocument();
     expect(within(dialog).getByTestId('room-scale-frame')).toBeInTheDocument();
 
-    // Switch finish inside the modal
     await user.click(within(dialog).getByRole('button', { name: /^matte black$/i }));
     expect(screen.getByTestId('loft-gallery')).toHaveAttribute('data-finish', 'matte-black');
 
-    // Buy now without buyUrl falls back cleanly to Request a print quote (InquiryModal)
     await user.click(within(dialog).getByTestId('inspect-buy-now'));
     expect(await screen.findByRole('dialog', { name: /request a print quote/i })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^cancel$/i }));
 
-    // Clicking the right wall mosaic directly opens inspect, and Contact me opens ContactModal with prefill
     await user.click(screen.getAllByTestId('loft-framed-work')[3]);
     const mosaicDialog = await screen.findByTestId('loft-inspect-dialog');
     expect(within(mosaicDialog).getByTestId('inspect-format')).toHaveTextContent('Mosaic');
@@ -130,7 +130,7 @@ describe('LoftGalleryView', () => {
       toJSON: () => ({}),
     });
 
-    fireEvent.click(stage, { clientX: 600, clientY: 420 });
+    fireEvent.click(stage, { clientX: 600, clientY: 580 });
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
     fireEvent.keyUp(window, { key: 'ArrowLeft' });
     fireEvent.keyDown(window, { key: ' ' });
