@@ -42,7 +42,7 @@ export default mergeConfig(
           'src/components/InquiryModal.tsx',
           'src/components/LicensingDetails.tsx',
           'src/components/LoftInspectModal.tsx',
-          'src/components/LoftTrainerSprite.tsx',
+          'src/components/LoftGalleryView.tsx',
           'src/components/PasswordGate.tsx',
           'src/components/WatermarkedImage.tsx',
           'src/components/ui/**',

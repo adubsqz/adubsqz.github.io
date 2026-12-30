@@ -9,6 +9,7 @@ import {
   ROOM_SOFA_WIDTH_INCHES,
   ROOM_SOFA_WIDTH_PERCENT,
   buildWorkInquiryNotes,
+  defaultHighlightedWorkId,
   formatDimensionsInches,
   frameFinishLabel,
   framePixelSize,
@@ -43,10 +44,10 @@ function collectManifestPaths(): Set<string> {
 }
 
 describe('framed-wall multi-room catalog, physical scale, and lighting engine', () => {
-  it('defines four interconnected rooms with 3-5 real watermarked manifest works per room', () => {
-    expect(LOFT_ROOM_ORDER).toEqual(['living', 'gallery', 'bedroom', 'reading']);
-    expect(DEFAULT_ROOM_ID).toBe('living');
-    expect(FRAMED_WORKS).toHaveLength(16);
+  it('defines three pixel-art rooms with 3-5 real watermarked manifest works per room', () => {
+    expect(LOFT_ROOM_ORDER).toEqual(['blue-living', 'two-story-loft', 'yellow-chair']);
+    expect(DEFAULT_ROOM_ID).toBe('blue-living');
+    expect(FRAMED_WORKS).toHaveLength(12);
 
     const manifestPaths = collectManifestPaths();
     for (const roomId of LOFT_ROOM_ORDER) {
@@ -55,10 +56,15 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
       expect(works.length).toBeLessThanOrEqual(5);
       expect(works.map((w) => w.wall)).toEqual(['left', 'center-left', 'center-right', 'right']);
       expect(LOFT_ROOMS[roomId].backdropSrc).toMatch(
-        /^\/loft\/room-(living|gallery|bedroom|reading)\.jpg$/,
+        /^\/loft\/room-(blue-living|two-story-loft|yellow-chair)\.jpg$/,
       );
+      expect(defaultHighlightedWorkId(roomId)).toBe(works[0].id);
       for (const work of works) {
         expect(work.plates.length).toBeGreaterThanOrEqual(1);
+        expect(work.hangLeftPercent).toBeGreaterThan(8);
+        expect(work.hangLeftPercent).toBeLessThan(92);
+        expect(work.hangTopPercent).toBeGreaterThan(8);
+        expect(work.hangTopPercent).toBeLessThan(70);
         for (const plate of work.plates) {
           expect(manifestPaths.has(plate.manifestPath)).toBe(true);
           expect(stillLifeAssetUrl(plate.manifestPath)).toMatch(
@@ -67,25 +73,18 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
         }
       }
     }
-
-    const triptych = FRAMED_WORKS.find((w) => w.format === 'triptych');
-    expect(triptych?.plates).toHaveLength(3);
-    const mosaic = FRAMED_WORKS.find((w) => w.format === 'mosaic');
-    expect(mosaic?.isPlaceholderOriginal).toBe(true);
   });
 
   it('derives wall pixel sizes mathematically from physical inches and consistent PPI', () => {
-    const galleryWorks = worksForRoom('gallery');
-    const singular = framePixelSize(galleryWorks[0]);
-    const triptych = framePixelSize(galleryWorks[2]);
-    const mosaic = framePixelSize(galleryWorks[3]);
+    const loftWorks = worksForRoom('two-story-loft');
+    const singular = framePixelSize(loftWorks[0]);
+    const church = framePixelSize(loftWorks[1]);
 
     expect(singular).toEqual({
-      widthPx: Math.round(galleryWorks[0].widthInches * LOFT_WALL_PPI),
-      heightPx: Math.round(galleryWorks[0].heightInches * LOFT_WALL_PPI),
+      widthPx: Math.round(loftWorks[0].widthInches * LOFT_WALL_PPI),
+      heightPx: Math.round(loftWorks[0].heightInches * LOFT_WALL_PPI),
     });
-    expect(triptych.heightPx).toBeGreaterThan(singular.heightPx);
-    expect(mosaic.widthPx).toBeGreaterThan(singular.widthPx);
+    expect(church.widthPx).toBeGreaterThan(0);
     expect(framePixelSize({ widthInches: 10, heightInches: 20 }, 10)).toEqual({
       widthPx: 100,
       heightPx: 200,
@@ -93,16 +92,16 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
   });
 
   it('computes honest Room Scale percentage geometry anchored to the 84-inch home sofa', () => {
-    const galleryWorks = worksForRoom('gallery');
-    const singularBox = roomScaleBox(galleryWorks[0]);
-    const triptychBox = roomScaleBox(galleryWorks[2]);
+    const loftWorks = worksForRoom('two-story-loft');
+    const singularBox = roomScaleBox(loftWorks[0]);
+    const tallerBox = roomScaleBox(worksForRoom('blue-living')[0]);
 
     const expectedSingularWidthPct = Number(
-      ((galleryWorks[0].widthInches / ROOM_SOFA_WIDTH_INCHES) * ROOM_SOFA_WIDTH_PERCENT).toFixed(2),
+      ((loftWorks[0].widthInches / ROOM_SOFA_WIDTH_INCHES) * ROOM_SOFA_WIDTH_PERCENT).toFixed(2),
     );
     expect(singularBox.widthPercent).toBe(expectedSingularWidthPct);
-    expect(triptychBox.heightPercent).toBeGreaterThan(singularBox.heightPercent);
-    expect(triptychBox.topPercent).toBeGreaterThanOrEqual(2.5);
+    expect(tallerBox.heightPercent).toBeGreaterThan(singularBox.heightPercent);
+    expect(tallerBox.topPercent).toBeGreaterThanOrEqual(2.5);
   });
 
   it('resolves local time-of-day window lighting accurately and respects manual overrides', () => {
@@ -121,14 +120,13 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
   });
 
   it('formats room names, walls, dimensions, labels, inquiry photo, and pre-filled notes cleanly', () => {
-    const loam = FRAMED_WORKS.find((w) => w.id === 'loam-stone-relief')!;
-    const triptych = FRAMED_WORKS.find((w) => w.id === 'azure-study-triptych')!;
+    const mint = FRAMED_WORKS.find((w) => w.id === 'blue-creekside-mint')!;
+    const church = FRAMED_WORKS.find((w) => w.id === 'loft-gothic-church')!;
 
-    expect(formatDimensionsInches(loam)).toBe('16″ × 20″ (L × W)');
-    expect(roomLabel('living')).toBe('Living Room');
-    expect(roomLabel('gallery')).toBe('Gallery');
-    expect(roomLabel('bedroom')).toBe('Bedroom');
-    expect(roomLabel('reading')).toBe('Reading Room');
+    expect(formatDimensionsInches(mint)).toBe('18″ × 14″ (L × W)');
+    expect(roomLabel('blue-living')).toBe('Blue Living Room');
+    expect(roomLabel('two-story-loft')).toBe('Two-Story Loft');
+    expect(roomLabel('yellow-chair')).toBe('Yellow Chair Room');
     expect(lightingMoodLabel('morning')).toBe('Morning');
     expect(lightingMoodLabel('golden-hour')).toBe('Golden Hour');
     expect(lightingMoodLabel('evening')).toBe('Evening');
@@ -142,21 +140,20 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
     expect(framedFormatLabel('singular')).toBe('Singular');
     expect(framedFormatLabel('triptych')).toBe('Triptych');
     expect(framedFormatLabel('mosaic')).toBe('Mosaic');
-    expect(loftWallLabel('left')).toBe('Back Wall · Far Left');
-    expect(loftWallLabel('center-left')).toBe('Back Wall · Left');
-    expect(loftWallLabel('center-right')).toBe('Back Wall · Right');
-    expect(loftWallLabel('right')).toBe('Back Wall · Far Right');
+    expect(loftWallLabel('left')).toBe('Wall · Left');
+    expect(loftWallLabel('center-left')).toBe('Wall · Center Left');
+    expect(loftWallLabel('center-right')).toBe('Wall · Center Right');
+    expect(loftWallLabel('right')).toBe('Wall · Right');
 
-    const photo = toInquiryPhoto(loam);
-    expect(photo.id).toBe('loam-stone-relief');
-    expect(photo.src).toBe('/photos/still-life/bw/30570009-loam.JPG');
-    expect(photo.masterWidth).toBe(6305);
+    const photo = toInquiryPhoto(mint);
+    expect(photo.id).toBe('blue-creekside-mint');
+    expect(photo.src).toBe('/photos/still-life/color/creekside-mint-building.jpg');
 
-    const notes = buildWorkInquiryNotes(triptych, 'gold');
-    expect(notes).toContain('Room: Gallery');
-    expect(notes).toContain('Azure Study — Blue Triptych');
-    expect(notes).toContain('Triptych');
-    expect(notes).toContain('30″ × 12″ (L × W)');
+    const notes = buildWorkInquiryNotes(church, 'gold');
+    expect(notes).toContain('Room: Two-Story Loft');
+    expect(notes).toContain('Brick Gothic Church');
+    expect(notes).toContain('Singular');
+    expect(notes).toContain('14″ × 18″ (L × W)');
     expect(notes).toContain('Gold');
   });
 });

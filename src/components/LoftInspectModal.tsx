@@ -9,6 +9,7 @@ import {
   loftWallLabel,
   roomLabel,
   roomScaleBox,
+  worksForRoom,
   type FrameFinish,
   type FramedWork,
 } from '../framed-wall';
@@ -51,7 +52,9 @@ export default function LoftInspectModal({
               <span aria-hidden="true">·</span>
               <span>{framedFormatLabel(work.format)}</span>
               <span aria-hidden="true">·</span>
-              <span>0{work.slotIndex} / 04</span>
+              <span>
+                0{work.slotIndex} / 0{worksForRoom(work.roomId).length}
+              </span>
             </div>
             <DialogTitle className="font-display text-xl font-semibold text-[#1a1714] sm:text-2xl">
               {work.title}

@@ -4,56 +4,48 @@ import userEvent from '@testing-library/user-event';
 import { FRAMED_WORKS } from '../framed-wall';
 import LoftGalleryView from './LoftGalleryView';
 import LoftInspectModal from './LoftInspectModal';
-import LoftTrainerSprite from './LoftTrainerSprite';
 
 describe('LoftGalleryView', () => {
-  it('renders the Living Room with four watermarked manifest works, connected room tabs, and local lighting', () => {
+  it('renders the Blue Living Room with four watermarked manifest works, swipe controls, and local lighting', () => {
     const morning = new Date(2026, 6, 1, 9, 30);
     render(<LoftGalleryView now={morning} />);
 
     const gallery = screen.getByTestId('loft-gallery');
     expect(gallery).toHaveAttribute('data-ground', 'grain-paper');
-    expect(gallery).toHaveAttribute('data-room', 'living');
+    expect(gallery).toHaveAttribute('data-room', 'blue-living');
     expect(gallery).toHaveAttribute('data-lighting', 'morning');
     expect(gallery).toHaveAttribute('data-finish', 'oak');
 
     const works = screen.getAllByTestId('loft-framed-work');
     expect(works).toHaveLength(4);
-    expect(screen.getByTestId('loft-trainer')).toBeInTheDocument();
+    expect(works[0]).toHaveAttribute('data-highlighted', 'true');
+    expect(screen.queryByTestId('loft-trainer')).not.toBeInTheDocument();
     expect(screen.getAllByTestId('framed-water-stamp').length).toBe(4);
-
-    expect(screen.getByTestId('room-doorway-right')).toBeInTheDocument();
-    expect(screen.getByTestId('room-doorway-down')).toBeInTheDocument();
-    expect(screen.queryByTestId('room-doorway-left')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('room-doorway-up')).not.toBeInTheDocument();
+    expect(screen.getByTestId('room-prev-btn')).toBeDisabled();
+    expect(screen.getByTestId('room-next-btn')).not.toBeDisabled();
   });
 
-  it('switches cleanly between Living Room, Gallery, Bedroom, and Reading Room', async () => {
+  it('switches cleanly between Blue Living Room, Two-Story Loft, and Yellow Chair Room', async () => {
     const user = userEvent.setup();
     render(<LoftGalleryView now={new Date(2026, 6, 1, 16, 30)} />);
 
     const gallery = screen.getByTestId('loft-gallery');
-    expect(gallery).toHaveAttribute('data-room', 'living');
+    expect(gallery).toHaveAttribute('data-room', 'blue-living');
 
-    await user.click(screen.getByTestId('room-tab-gallery'));
-    expect(gallery).toHaveAttribute('data-room', 'gallery');
+    await user.click(screen.getByTestId('room-tab-two-story-loft'));
+    expect(gallery).toHaveAttribute('data-room', 'two-story-loft');
     expect(screen.getAllByTestId('loft-framed-work')).toHaveLength(4);
-    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/02 · Gallery/i);
-    expect(screen.getByTestId('room-doorway-left')).toBeInTheDocument();
-    expect(screen.getByTestId('room-doorway-down')).toBeInTheDocument();
-    expect(screen.getAllByTestId('framed-water-stamp').length).toBe(6);
+    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/02 · Two-Story Loft/i);
+    expect(screen.getByTestId('room-prev-btn')).not.toBeDisabled();
+    expect(screen.getByTestId('room-next-btn')).not.toBeDisabled();
 
-    await user.click(screen.getByTestId('room-tab-bedroom'));
-    expect(gallery).toHaveAttribute('data-room', 'bedroom');
-    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/03 · Bedroom/i);
-    expect(screen.getByTestId('room-doorway-up')).toBeInTheDocument();
-    expect(screen.getByTestId('room-doorway-right')).toBeInTheDocument();
+    await user.click(screen.getByTestId('room-next-btn'));
+    expect(gallery).toHaveAttribute('data-room', 'yellow-chair');
+    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/03 · Yellow Chair Room/i);
+    expect(screen.getByTestId('room-next-btn')).toBeDisabled();
 
-    await user.click(screen.getByTestId('room-tab-reading'));
-    expect(gallery).toHaveAttribute('data-room', 'reading');
-    expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/04 · Reading Room/i);
-    expect(screen.getByTestId('room-doorway-left')).toBeInTheDocument();
-    expect(screen.getByTestId('room-doorway-up')).toBeInTheDocument();
+    await user.click(screen.getByTestId('room-prev-btn'));
+    expect(gallery).toHaveAttribute('data-room', 'two-story-loft');
   });
 
   it('toggles time-of-day window lighting and frame finish live', async () => {
@@ -79,19 +71,23 @@ describe('LoftGalleryView', () => {
     expect(gallery).toHaveAttribute('data-finish', 'gold');
   });
 
-  it('opens the double-bordered inspect panel, toggles true-to-scale 84-inch sofa preview, and connects Buy/Contact', async () => {
+  it('highlights a picture, opens it larger, and connects Buy/Contact', async () => {
     const user = userEvent.setup();
     render(<LoftGalleryView now={new Date(2026, 6, 1, 17, 30)} />);
 
-    await user.click(screen.getByTestId('room-tab-gallery'));
-    expect(screen.getByTestId('trainer-interact-cue')).toBeInTheDocument();
-    await user.click(screen.getAllByTestId('loft-framed-work')[2]);
+    await user.click(screen.getByTestId('room-tab-two-story-loft'));
+    const works = screen.getAllByTestId('loft-framed-work');
+    expect(works[0]).toHaveAttribute('data-highlighted', 'true');
 
+    await user.click(works[1]);
+    expect(works[1]).toHaveAttribute('data-highlighted', 'true');
+    expect(screen.queryByTestId('loft-inspect-dialog')).not.toBeInTheDocument();
+
+    await user.click(works[1]);
     const dialog = await screen.findByTestId('loft-inspect-dialog');
-    expect(within(dialog).getByTestId('inspect-dimensions')).toHaveTextContent('30″ × 12″ (L × W)');
-    expect(within(dialog).getByTestId('inspect-format')).toHaveTextContent('Triptych');
+    expect(within(dialog).getByTestId('inspect-dimensions')).toHaveTextContent('14″ × 18″ (L × W)');
+    expect(within(dialog).getByTestId('inspect-format')).toHaveTextContent('Singular');
     expect(within(dialog).getByTestId('close-inspect-stage')).toBeInTheDocument();
-    expect(within(dialog).getAllByTestId('framed-water-stamp').length).toBeGreaterThanOrEqual(3);
 
     await user.click(within(dialog).getByTestId('room-scale-toggle'));
     expect(within(dialog).getByTestId('room-scale-stage')).toBeInTheDocument();
@@ -104,36 +100,35 @@ describe('LoftGalleryView', () => {
     expect(await screen.findByRole('dialog', { name: /request a print quote/i })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^cancel$/i }));
 
-    await user.click(screen.getAllByTestId('loft-framed-work')[3]);
-    const mosaicDialog = await screen.findByTestId('loft-inspect-dialog');
-    expect(within(mosaicDialog).getByTestId('inspect-format')).toHaveTextContent('Mosaic');
-    expect(within(mosaicDialog).getByText(/brick-gothic-church\.jpg/i)).toBeInTheDocument();
-    await user.click(within(mosaicDialog).getByTestId('inspect-contact-me'));
+    await user.click(screen.getAllByTestId('loft-framed-work')[2]);
+    await user.click(screen.getAllByTestId('loft-framed-work')[2]);
+    const secondDialog = await screen.findByTestId('loft-inspect-dialog');
+    await user.click(within(secondDialog).getByTestId('inspect-contact-me'));
     const contactDialog = await screen.findByRole('dialog', { name: /contact/i });
     expect(within(contactDialog).getByLabelText(/subject/i)).toHaveValue(
-      'Framed work inquiry: Brick Gothic Church — Mosaic Slot',
+      'Framed work inquiry: Loam — Stone Relief',
     );
   });
 
-  it('supports keyboard walk + Space inspect and click-to-walk on the floor', async () => {
+  it('supports arrow-key room changes, swipe, and highlight-then-open', async () => {
     render(<LoftGalleryView now={new Date(2026, 6, 1, 18, 0)} />);
+    const gallery = screen.getByTestId('loft-gallery');
     const stage = screen.getByTestId('loft-stage');
-    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
-      left: 0,
-      top: 0,
-      width: 1200,
-      height: 675,
-      right: 1200,
-      bottom: 675,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    });
 
-    fireEvent.click(stage, { clientX: 600, clientY: 580 });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(gallery).toHaveAttribute('data-room', 'two-story-loft');
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    fireEvent.keyUp(window, { key: 'ArrowLeft' });
-    fireEvent.keyDown(window, { key: ' ' });
+    expect(gallery).toHaveAttribute('data-room', 'blue-living');
+
+    fireEvent.pointerDown(stage, { clientX: 420, clientY: 240, button: 0, pointerType: 'touch' });
+    fireEvent.pointerUp(stage, { clientX: 280, clientY: 246, button: 0, pointerType: 'touch' });
+    expect(gallery).toHaveAttribute('data-room', 'two-story-loft');
+
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    const works = screen.getAllByTestId('loft-framed-work');
+    expect(works[1]).toHaveAttribute('data-highlighted', 'true');
+
+    fireEvent.keyDown(window, { key: 'Enter' });
     expect(await screen.findByTestId('loft-inspect-dialog')).toBeInTheDocument();
   });
 
@@ -157,19 +152,5 @@ describe('LoftGalleryView', () => {
     expect(buyLink.tagName).toBe('A');
     expect(buyLink).toHaveAttribute('href', workWithLink.buyUrl);
     expect(buyLink).toHaveAttribute('target', '_blank');
-  });
-
-  it('renders all four animated pixel-art trainer directions cleanly', () => {
-    const { rerender } = render(
-      <LoftTrainerSprite direction="down" walkFrame={0} nearbyTitle={null} />,
-    );
-    expect(screen.getByTestId('loft-trainer')).toHaveAttribute('data-direction', 'down');
-    rerender(<LoftTrainerSprite direction="up" walkFrame={1} nearbyTitle={null} />);
-    expect(screen.getByTestId('loft-trainer')).toHaveAttribute('data-direction', 'up');
-    rerender(<LoftTrainerSprite direction="left" walkFrame={2} nearbyTitle={null} />);
-    expect(screen.getByTestId('loft-trainer')).toHaveAttribute('data-direction', 'left');
-    rerender(<LoftTrainerSprite direction="right" walkFrame={1} nearbyTitle="Loam" />);
-    expect(screen.getByTestId('loft-trainer')).toHaveAttribute('data-direction', 'right');
-    expect(screen.getByTestId('trainer-interact-cue')).toBeInTheDocument();
   });
 });

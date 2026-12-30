@@ -1,14 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-async function holdArrowUntilRoom(page: Page, key: string, roomId: string) {
-  const gallery = page.getByTestId('loft-gallery');
-  await page.keyboard.down(key);
-  await expect(gallery).toHaveAttribute('data-room', roomId, { timeout: 8000 });
-  await page.keyboard.up(key);
-}
-
-test.describe('walkable HD-2D Living Room, Gallery, Bedroom, and Reading Room', () => {
-  test('walks room-to-room with arrows, watermarked works, lighting, finishes, and Room Scale preview', async ({
+test.describe('swipeable pixel-art Blue Living Room, Two-Story Loft, and Yellow Chair Room', () => {
+  test('swipes room-to-room, highlights a work, and opens inspect with finishes and Room Scale', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -17,42 +10,30 @@ test.describe('walkable HD-2D Living Room, Gallery, Bedroom, and Reading Room', 
     const gallery = page.getByTestId('loft-gallery');
     await expect(gallery).toBeVisible();
     await expect(gallery).toHaveAttribute('data-ground', 'grain-paper');
-    await expect(gallery).toHaveAttribute('data-room', 'living');
+    await expect(gallery).toHaveAttribute('data-room', 'blue-living');
     await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
-    await expect(page.getByTestId('loft-trainer')).toBeVisible();
+    await expect(page.getByTestId('loft-trainer')).toHaveCount(0);
     await expect(page.getByTestId('framed-water-stamp')).toHaveCount(4);
 
-    // Spawn is in the Living Room center hall: down enters the Bedroom
-    await holdArrowUntilRoom(page, 'ArrowDown', 'bedroom');
+    await page.keyboard.press('ArrowRight');
+    await expect(gallery).toHaveAttribute('data-room', 'two-story-loft');
     await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
 
-    // Bedroom arrival is on the back hall: up returns to the Living Room
-    await holdArrowUntilRoom(page, 'ArrowUp', 'living');
-
-    // Right edge of the Living Room enters the Gallery
-    await holdArrowUntilRoom(page, 'ArrowRight', 'gallery');
+    await page.getByTestId('room-next-btn').click();
+    await expect(gallery).toHaveAttribute('data-room', 'yellow-chair');
     await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
 
-    // Left edge of the Gallery returns to the Living Room
-    await holdArrowUntilRoom(page, 'ArrowLeft', 'living');
+    await page.getByTestId('room-prev-btn').click();
+    await expect(gallery).toHaveAttribute('data-room', 'two-story-loft');
 
-    // Re-enter Gallery, walk into the center hall, then down into the Reading Room
-    await holdArrowUntilRoom(page, 'ArrowRight', 'gallery');
-    await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(1600);
-    await page.keyboard.up('ArrowRight');
-    await holdArrowUntilRoom(page, 'ArrowDown', 'reading');
-    await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
-
-    // Reading Room arrival is on the back hall: left enters the Bedroom
-    await holdArrowUntilRoom(page, 'ArrowLeft', 'bedroom');
-
-    // Bedroom right edge returns to the Reading Room; walk to the hall, then up to Gallery
-    await holdArrowUntilRoom(page, 'ArrowRight', 'reading');
-    await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(1600);
-    await page.keyboard.up('ArrowRight');
-    await holdArrowUntilRoom(page, 'ArrowUp', 'gallery');
+    const stage = page.getByTestId('loft-stage');
+    const box = await stage.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.move(box!.x + box!.width * 0.7, box!.y + box!.height * 0.55);
+    await page.mouse.down();
+    await page.mouse.move(box!.x + box!.width * 0.28, box!.y + box!.height * 0.55, { steps: 8 });
+    await page.mouse.up();
+    await expect(gallery).toHaveAttribute('data-room', 'yellow-chair');
 
     await page.getByTestId('lighting-toggle-evening').click();
     await expect(gallery).toHaveAttribute('data-lighting', 'evening');
@@ -64,11 +45,14 @@ test.describe('walkable HD-2D Living Room, Gallery, Bedroom, and Reading Room', 
     await page.getByTestId('finish-toggle-gold').click();
     await expect(gallery).toHaveAttribute('data-finish', 'gold');
 
-    await page.getByTestId('loft-framed-work').nth(2).click();
+    const secondWork = page.getByTestId('loft-framed-work').nth(1);
+    await secondWork.click();
+    await expect(secondWork).toHaveAttribute('data-highlighted', 'true');
+    await secondWork.click();
     const dialog = page.getByTestId('loft-inspect-dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByTestId('inspect-dimensions')).toContainText('30″ × 12″');
-    await expect(dialog.getByTestId('inspect-format')).toContainText('Triptych');
+    await expect(dialog.getByTestId('inspect-dimensions')).toContainText('14″ × 18″');
+    await expect(dialog.getByTestId('inspect-format')).toContainText('Singular');
 
     await dialog.getByTestId('room-scale-toggle').click();
     await expect(dialog.getByTestId('room-scale-stage')).toBeVisible();
@@ -84,12 +68,16 @@ test.describe('walkable HD-2D Living Room, Gallery, Bedroom, and Reading Room', 
 
     await expect(page.getByTestId('loft-gallery')).toBeVisible();
     await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
+    await expect(page.getByTestId('loft-trainer')).toHaveCount(0);
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
     );
     expect(hasOverflow).toBe(false);
 
-    await page.getByTestId('loft-framed-work').first().click();
+    await page.getByTestId('room-next-btn').click();
+    await expect(page.getByTestId('loft-gallery')).toHaveAttribute('data-room', 'two-story-loft');
+
+    await page.getByTestId('hud-inspect-btn').click();
     const dialog = page.getByTestId('loft-inspect-dialog');
     await expect(dialog).toBeVisible();
     const box = await dialog.boundingBox();
