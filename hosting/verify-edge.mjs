@@ -4,15 +4,29 @@
  * No API token required (public curls + dig).
  *
  *   npm run hosting:verify-edge
+ *
+ * When the photo gate is supposed to be on, a public 200 on /photos/* fails.
+ * The gate is supposed to be on when HOSTING_VERIFY_EXPECT_PHOTO_403=1, the
+ * live SPA bundle calls /api/gate-unlock, the unlock route hits the Worker,
+ * or a sample photo already returns 403.
  */
 
 import { execSync } from 'node:child_process';
+import {
+  SAMPLE_SHEET_PATH,
+  SAMPLE_STILL_PATH,
+  extractMainBundlePath,
+  gateShouldBeEnforced,
+  isWorkerUnlockResponse,
+  photoStatusOk,
+  spaBundleEnablesEdgeGate,
+} from './verify-edge-lib.mjs';
 
 const APEX = 'https://adubs.site';
 const WWW = 'https://www.adubs.site';
 const SAMPLE_PHOTO =
-  process.env.HOSTING_VERIFY_PHOTO_URL?.trim() ||
-  'https://adubs.site/photos/still-life/color/cheers.jpg';
+  process.env.HOSTING_VERIFY_PHOTO_URL?.trim() || `${APEX}${SAMPLE_STILL_PATH}`;
+const SAMPLE_SHEET = `${APEX}${SAMPLE_SHEET_PATH}`;
 
 function sh(cmd) {
   try {
@@ -31,6 +45,38 @@ async function head(url) {
 function flag(ok, label, detail) {
   console.log(`${ok ? 'OK ' : '!! '} ${label}${detail ? ` — ${detail}` : ''}`);
   return ok;
+}
+
+function photoDetail(photo) {
+  return `status=${photo.status} cache-control=${photo.headers['cache-control'] || '?'} cf-cache-status=${photo.headers['cf-cache-status'] || 'none'}`;
+}
+
+async function probeUnlock() {
+  const unlock = await fetch(`${APEX}/api/gate-unlock`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: APEX },
+    body: JSON.stringify({ password: '__verify__' }),
+    redirect: 'manual',
+  });
+  const body = (await unlock.text().catch(() => '')).slice(0, 80);
+  return {
+    status: unlock.status,
+    workerLike: isWorkerUnlockResponse(unlock.status, body),
+  };
+}
+
+async function probeSpaFlag() {
+  const html = await (await fetch(APEX)).text();
+  const jsPath = extractMainBundlePath(html);
+  if (!jsPath) {
+    return { foundBundle: false, spaHasFlag: false, jsPath: '' };
+  }
+  const js = await (await fetch(`${APEX}/${jsPath}`)).text();
+  return {
+    foundBundle: true,
+    spaHasFlag: spaBundleEnablesEdgeGate(js),
+    jsPath,
+  };
 }
 
 async function main() {
@@ -73,18 +119,52 @@ async function main() {
     failures += 1;
   }
 
+  let unlock = { status: 0, workerLike: false };
+  try {
+    unlock = await probeUnlock();
+  } catch (e) {
+    unlock = { status: 0, workerLike: false, error: String(e.message || e) };
+  }
+
+  let spa = { foundBundle: false, spaHasFlag: false, jsPath: '' };
+  try {
+    spa = await probeSpaFlag();
+  } catch (e) {
+    spa = { foundBundle: false, spaHasFlag: false, jsPath: '', error: String(e.message || e) };
+  }
+
   const photo = await head(SAMPLE_PHOTO);
-  const photoDetail = `status=${photo.status} cache-control=${photo.headers['cache-control'] || '?'} cf-cache-status=${photo.headers['cf-cache-status'] || 'none'}`;
-  const expectGate403 = process.env.HOSTING_VERIFY_EXPECT_PHOTO_403 === '1';
-  if (expectGate403) {
-    if (!flag(photo.status === 403, 'sample photo HEAD (gate required)', photoDetail)) {
+  const sheet = SAMPLE_PHOTO === SAMPLE_SHEET ? photo : await head(SAMPLE_SHEET);
+  const expectEnv = process.env.HOSTING_VERIFY_EXPECT_PHOTO_403 === '1' ? '1' : '';
+  const enforced = gateShouldBeEnforced({
+    expectEnv,
+    spaHasFlag: spa.spaHasFlag,
+    workerLike: unlock.workerLike,
+    photoStatuses: [photo.status, sheet.status],
+  });
+
+  if (enforced) {
+    console.log(
+      `    (photo gate supposed to be on: expectEnv=${expectEnv || '0'} spaFlag=${spa.spaHasFlag} workerUnlock=${unlock.workerLike})`,
+    );
+  }
+
+  const photos = [
+    ['sample photo HEAD', photo, SAMPLE_PHOTO],
+    ['sample sheet HEAD', sheet, SAMPLE_SHEET],
+  ];
+  for (const [label, result, url] of photos) {
+    const detail = `${photoDetail(result)} url=${url}`;
+    if (enforced) {
+      if (!flag(photoStatusOk(result.status, true), `${label} (gate required)`, detail)) {
+        failures += 1;
+        console.log('    (expected 403 without cookie; a public 200 means /photos/* is world-readable)');
+      }
+    } else if (!flag(photoStatusOk(result.status, false), label, detail)) {
       failures += 1;
-      console.log('    (expected 403 without cookie after photo-gate deploy)');
+    } else if (result.status === 403) {
+      console.log('    (403 expected once photo-gate Worker is live without cookie)');
     }
-  } else if (!flag(photo.status === 200 || photo.status === 403, 'sample photo HEAD', photoDetail)) {
-    failures += 1;
-  } else if (photo.status === 403) {
-    console.log('    (403 expected once photo-gate Worker is live without cookie)');
   }
 
   const robots = await fetch(`${APEX}/robots.txt`);
@@ -93,36 +173,40 @@ async function main() {
     failures += 1;
   }
 
-  // Probe unlock: Worker returns 401/403/503; Pages origin usually 404/405 HTML.
-  try {
-    const unlock = await fetch(`${APEX}/api/gate-unlock`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', origin: APEX },
-      body: JSON.stringify({ password: '__verify__' }),
-      redirect: 'manual',
-    });
-    const body = (await unlock.text().catch(() => '')).slice(0, 80);
-    const workerLike =
-      unlock.status === 401 ||
-      unlock.status === 403 ||
-      unlock.status === 503 ||
-      (unlock.status === 400 && !/html/i.test(body));
-    if (expectGate403) {
-      if (!flag(workerLike, 'gate-unlock Worker route', `status=${unlock.status}`)) {
-        failures += 1;
-        console.log('    (POST /api/gate-unlock must hit the Worker, not GitHub Pages)');
-      }
-    } else if (workerLike) {
-      flag(true, 'gate-unlock Worker route', `status=${unlock.status}`);
-    } else {
-      flag(true, 'gate-unlock (not required yet)', `status=${unlock.status} — routes not attached`);
-      console.log('    (run npm run hosting:diagnose-edge for the zone/Worker account wait state)');
-    }
-  } catch (e) {
-    if (expectGate403) {
+  if (unlock.error) {
+    if (enforced) {
       failures += 1;
-      flag(false, 'gate-unlock Worker route', String(e.message || e));
+      flag(false, 'gate-unlock Worker route', unlock.error);
     }
+  } else if (enforced) {
+    if (!flag(unlock.workerLike, 'gate-unlock Worker route', `status=${unlock.status}`)) {
+      failures += 1;
+      console.log('    (POST /api/gate-unlock must hit the Worker, not GitHub Pages)');
+    }
+  } else if (unlock.workerLike) {
+    flag(true, 'gate-unlock Worker route', `status=${unlock.status}`);
+  } else {
+    flag(true, 'gate-unlock (not required yet)', `status=${unlock.status} — routes not attached`);
+    console.log('    (run npm run hosting:diagnose-edge for the zone/Worker account wait state)');
+  }
+
+  if (spa.error) {
+    if (enforced) {
+      failures += 1;
+      flag(false, 'SPA edge flag', spa.error);
+    }
+  } else if (enforced) {
+    if (!spa.foundBundle) {
+      failures += 1;
+      flag(false, 'SPA edge flag', 'could not find main JS asset');
+    } else if (!flag(spa.spaHasFlag, 'SPA edge flag', spa.jsPath)) {
+      failures += 1;
+      console.log('    (live bundle must call /api/gate-unlock or unlocked visitors cannot load photos)');
+    }
+  } else if (spa.spaHasFlag) {
+    flag(true, 'SPA edge flag', 'bundle references gate-unlock');
+  } else {
+    flag(true, 'SPA edge flag (not required yet)', 'bundle has no gate-unlock');
   }
 
   console.log('');
