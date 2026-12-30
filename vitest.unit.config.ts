@@ -12,6 +12,7 @@ export default mergeConfig(
         'tests/chrome-css.test.ts',
         'tests/crawler-controls.test.ts',
         'tests/photo-cache.test.ts',
+        'tests/verify-edge.test.ts',
       ],
       exclude: [
         'src/App.test.tsx',

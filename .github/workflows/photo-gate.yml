@@ -6,8 +6,8 @@
 # Worker runtime secrets (GATE_PASSWORD, GATE_HMAC_SECRET, GALLERY_JWT_SECRET)
 # stay in Wrangler — set once with `wrangler secret put`, not in this workflow.
 #
-# If deploy secrets are missing, the job diagnoses the live edge and exits 0 so
-# main stays green while zone/account ownership is still being fixed.
+# Missing deploy secrets fail the job. A skipped deploy leaves /photos/* world-readable
+# and must not report success.
 
 name: Photo gate
 
@@ -19,6 +19,7 @@ on:
       - hosting/photo-gate/**
       - hosting/deploy-photo-gate.mjs
       - hosting/verify-edge.mjs
+      - hosting/verify-edge-lib.mjs
       - hosting/diagnose-edge.mjs
       - .github/workflows/photo-gate.yml
   workflow_dispatch:
@@ -57,16 +58,22 @@ jobs:
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
           if [ -n "$missing" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Missing GitHub Actions secrets:$missing — skipping deploy (waiting on ops)."
+            echo "::error::Missing GitHub Actions secrets:$missing — photo-gate deploy cannot run."
             echo "Add them under Settings → Secrets and variables → Actions."
             echo "See hosting/AUTOMATION.md (CI deploy)."
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Diagnose live edge (waiting state)
+      - name: Diagnose live edge (secrets missing)
         if: steps.creds.outputs.ready != 'true'
         run: npm run hosting:diagnose-edge
+
+      - name: Fail when deploy secrets are missing
+        if: steps.creds.outputs.ready != 'true'
+        run: |
+          echo "Refusing to skip photo-gate deploy. /photos/* stays world-readable until the Worker routes are attached."
+          exit 1
 
       - name: Deploy photo-gate Worker
         if: steps.creds.outputs.ready == 'true'

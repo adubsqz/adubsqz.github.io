@@ -77,11 +77,17 @@ export CLOUDFLARE_ZONE_ID='…'
 npm run hosting:photo-gate:deploy -- --apply
 ```
 
-Then bake the SPA flag into Pages builds (GitHub Actions secret + `.env.local`):
+Then bake the SPA flag into Pages builds (GitHub Actions **variable** preferred,
+secret still accepted, plus local `.env.local`):
 
 ```bash
 VITE_EDGE_PHOTO_GATE=1
 ```
+
+The flag is public in the SPA bundle. Prefer Settings → Secrets and variables →
+Actions → **Variables**. `pages.yml` fails the build if live `/photos/*` already
+returns 403 and the flag is not `1`, and it fails if the flag is `1` but `dist`
+does not contain `/api/gate-unlock`.
 
 `PasswordGate` calls `unlockEdgePhotoGate` after a successful local JWT mint. The
 UI still works if the Worker is down; JPEGs stay unprotected until the Worker is
@@ -103,14 +109,14 @@ Run workflow**). It:
 | `CLOUDFLARE_API_TOKEN` | Yes | **Edit Cloudflare Workers** template with Zone resources → Include → `adubs.site` (needs Workers Scripts:Edit **and** Workers Routes:Edit on that zone). Account-only tokens that list zero zones will upload the script then 403 on route attach. ([docs](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)) |
 | `CLOUDFLARE_ACCOUNT_ID` | Yes | Account that owns the zone |
 | `CLOUDFLARE_ZONE_ID` | Recommended | Pins routes when Wrangler cannot resolve `zone_name` |
-| `VITE_EDGE_PHOTO_GATE` | For SPA unlock | Set to `1` so Pages builds call `/api/gate-unlock` (wired in `pages.yml`) |
+| `VITE_EDGE_PHOTO_GATE` | For SPA unlock | Set to `1` so Pages builds call `/api/gate-unlock`. Prefer an Actions **variable**; `pages.yml` also accepts the secret of the same name |
 
 Worker **runtime** secrets (`GATE_PASSWORD`, `GATE_HMAC_SECRET`, `GALLERY_JWT_SECRET`) are
 **not** GitHub secrets — put them once with `wrangler secret put` (they survive code deploys).
 
 If `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` are missing, the Photo gate workflow
-**skips deploy**, runs `npm run hosting:diagnose-edge`, and exits 0 so `main` stays green
-while zone/account ownership is fixed. Once secrets exist, deploy + strict verify run.
+runs `npm run hosting:diagnose-edge` and **fails**. A skipped deploy leaves `/photos/*`
+world-readable and must not stay green. Once secrets exist, deploy + strict verify run.
 
 ### Zone vs Worker account split (common wait state)
 
@@ -137,6 +143,21 @@ curl -sI https://adubs.site/photos/still-life/color/cheers.jpg   # 403 after Wor
 # unlock in browser, then:
 curl -sI -b 'adubs_gate=…' https://adubs.site/photos/still-life/color/cheers.jpg
 ```
+
+### Edge monitor (scheduled)
+
+[`.github/workflows/edge-monitor.yml`](../.github/workflows/edge-monitor.yml) runs
+`diagnose-edge` + `verify-edge` daily (14:17 UTC) and on **Actions → Edge monitor → Run
+workflow**. No secrets. Scheduled workflows run from the default branch (`main`).
+
+`verify-edge` treats the photo gate as supposed to be on when any of these is true:
+
+- repository variable `HOSTING_VERIFY_EXPECT_PHOTO_403=1`
+- the live SPA bundle contains `/api/gate-unlock`
+- `POST /api/gate-unlock` hits the Worker
+- a sample still or sheet photo already returns 403
+
+Once the gate is supposed to be on, a public **200** on `/photos/*` fails the run.
 
 ## Rollback notes
 

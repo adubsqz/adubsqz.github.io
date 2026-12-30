@@ -25,11 +25,39 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Resolve photo-gate SPA flag
+        id: edge
+        env:
+          FROM_VAR: ${{ vars.VITE_EDGE_PHOTO_GATE }}
+          FROM_SECRET: ${{ secrets.VITE_EDGE_PHOTO_GATE }}
+        run: |
+          flag="${FROM_VAR:-$FROM_SECRET}"
+          echo "flag=${flag}" >> "$GITHUB_OUTPUT"
+          live_status=$(curl -sI --max-time 20 https://adubs.site/photos/still-life/color/cheers.jpg | awk 'BEGIN{IGNORECASE=1} /^HTTP/{code=$2} END{print code}')
+          echo "live photo status=${live_status:-unknown}"
+          if [ "$live_status" = "403" ] && [ "$flag" != "1" ]; then
+            echo "Live /photos/* already returns 403. Set VITE_EDGE_PHOTO_GATE=1 (Actions variable or secret) so this Pages build can mint the edge cookie."
+            exit 1
+          fi
       - run: npm run build
         env:
           VITE_CF_BEACON_TOKEN: ${{ secrets.VITE_CF_BEACON_TOKEN }}
-          # Set to 1 after photo-gate Worker is live (see hosting/AUTOMATION.md).
-          VITE_EDGE_PHOTO_GATE: ${{ secrets.VITE_EDGE_PHOTO_GATE }}
+          # Public build flag. Prefer the Actions variable; the secret is a fallback.
+          # Set to 1 after the photo-gate Worker is live (see hosting/AUTOMATION.md).
+          VITE_EDGE_PHOTO_GATE: ${{ steps.edge.outputs.flag }}
+      - name: Confirm edge unlock is baked when required
+        env:
+          VITE_EDGE_PHOTO_GATE: ${{ steps.edge.outputs.flag }}
+        run: |
+          if [ "$VITE_EDGE_PHOTO_GATE" = "1" ]; then
+            if ! grep -R -q --include='*.js' '/api/gate-unlock' dist/assets; then
+              echo "VITE_EDGE_PHOTO_GATE=1 but dist JS does not contain /api/gate-unlock"
+              exit 1
+            fi
+            echo "Pages bundle includes /api/gate-unlock"
+          else
+            echo "VITE_EDGE_PHOTO_GATE is not 1; SPA will not call /api/gate-unlock"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
