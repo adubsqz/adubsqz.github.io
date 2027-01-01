@@ -8,7 +8,7 @@ test.describe('smoke', () => {
     await expect(page.getByRole('button', { name: 'adubsqz' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^work$/i })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('loft-gallery')).toBeVisible();
-    await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
+    await expect(page.getByTestId('loft-framed-work')).toHaveCount(8);
     await expect(page.getByRole('button', { name: /about me/i })).toHaveCount(0);
     await expect(page.getByLabel(/password/i)).toHaveCount(0);
 
@@ -26,6 +26,6 @@ test.describe('smoke', () => {
 
     await page.getByRole('button', { name: /^work$/i }).click();
     await expect(page.getByRole('button', { name: /^work$/i })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
+    await expect(page.getByTestId('loft-framed-work')).toHaveCount(8);
   });
 });

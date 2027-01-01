@@ -534,39 +534,61 @@ img {
 }
 
 /* Zero-glare virtual frames & archival mats */
-.loft-frame--oak {
-  background: linear-gradient(135deg, #c79862 0%, #b3804a 42%, #c99b65 72%, #9a6a38 100%);
-  box-shadow:
-    inset 1px 1px 0 rgba(255, 236, 206, 0.45),
-    inset -1.5px -1.5px 0 rgba(86, 52, 20, 0.58),
-    0 6px 14px rgba(16, 12, 8, 0.35);
+.loft-frame {
+  overflow: hidden;
+  border-radius: 4px;
 }
 
 .loft-frame--matte-black {
   background: #1c1a18;
   box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.14),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.16),
     inset -1.5px -1.5px 0 rgba(0, 0, 0, 0.7),
-    0 6px 14px rgba(16, 12, 8, 0.38);
+    0 8px 16px rgba(16, 12, 8, 0.38);
 }
 
-.loft-frame--gold {
-  background: linear-gradient(135deg, #e1c06f 0%, #b88f3b 45%, #ebd089 72%, #946f26 100%);
+.loft-frame--studio-white {
+  background: linear-gradient(145deg, #f7f4ee 0%, #e4dfd4 48%, #f3efe7 100%);
   box-shadow:
-    inset 1px 1px 0 rgba(255, 248, 220, 0.55),
-    inset -1.5px -1.5px 0 rgba(100, 72, 18, 0.62),
-    0 6px 14px rgba(16, 12, 8, 0.36);
+    inset 1px 1px 0 rgba(255, 255, 255, 0.85),
+    inset -1.5px -1.5px 0 rgba(120, 112, 100, 0.35),
+    0 8px 16px rgba(16, 12, 8, 0.28);
+}
+
+.loft-frame--acrylic {
+  border-radius: 11px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(214, 230, 238, 0.28) 42%, rgba(255, 255, 255, 0.5) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(90, 120, 140, 0.22),
+    0 12px 22px rgba(10, 8, 6, 0.4);
 }
 
 .loft-mat {
-  background: #f6f2e8;
-  box-shadow: inset 0 0 3px rgba(30, 24, 18, 0.28);
+  background: #f4f1ea;
+  border-radius: 2px;
+  box-shadow: inset 0 0 3px rgba(30, 24, 18, 0.22);
+}
+
+.loft-frame--acrylic .loft-mat {
+  background: transparent;
+  box-shadow: none;
 }
 
 .loft-aperture {
+  border-radius: 1px;
   box-shadow:
     inset 1.5px 1.5px 3px rgba(0, 0, 0, 0.36),
     0 0 0 1px rgba(145, 134, 118, 0.45);
+}
+
+.loft-frame--acrylic .loft-aperture {
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .loft-swatch {
@@ -581,16 +603,17 @@ img {
   border-color: #f7f2e8;
 }
 
-.loft-swatch--oak {
-  background: linear-gradient(135deg, #d1a16b, #9e6d3b);
-}
-
 .loft-swatch--matte-black {
   background: #1d1b19;
 }
 
-.loft-swatch--gold {
-  background: linear-gradient(135deg, #e6c674, #a37b2c);
+.loft-swatch--studio-white {
+  background: linear-gradient(135deg, #f7f4ee, #d8d2c6);
+}
+
+.loft-swatch--acrylic {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), #c5d7e2);
+  border-radius: 3px;
 }
 
 /* Highlight brackets for the selected framed work */

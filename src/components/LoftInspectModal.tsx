@@ -53,7 +53,7 @@ export default function LoftInspectModal({
               <span>{framedFormatLabel(work.format)}</span>
               <span aria-hidden="true">·</span>
               <span>
-                0{work.slotIndex} / 0{worksForRoom(work.roomId).length}
+                {String(work.slotIndex).padStart(2, '0')} / {String(worksForRoom(work.roomId).length).padStart(2, '0')}
               </span>
             </div>
             <DialogTitle className="font-display text-xl font-semibold text-[#1a1714] sm:text-2xl">
@@ -185,7 +185,9 @@ export default function LoftInspectModal({
                   <dt className="text-[0.65rem] uppercase tracking-[0.12em] text-[#4a453e]">
                     Glazing
                   </dt>
-                  <dd className="mt-0.5 font-bold text-[#1a1714]">Matte · Zero Glare</dd>
+                  <dd className="mt-0.5 font-bold text-[#1a1714]">
+                    {finish === 'acrylic' ? 'Acrylic · Float Mount' : 'Matte · Zero Glare'}
+                  </dd>
                 </div>
               </dl>
 

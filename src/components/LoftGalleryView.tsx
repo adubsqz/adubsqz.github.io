@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import {
+  DEFAULT_FRAME_FINISH,
   DEFAULT_ROOM_ID,
   FRAME_FINISHES,
   LIGHTING_PREFERENCES,
@@ -57,7 +58,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
   );
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [lightingPref, setLightingPref] = useState<LightingPreference>('auto');
-  const [finish, setFinish] = useState<FrameFinish>('oak');
+  const [finish, setFinish] = useState<FrameFinish>(DEFAULT_FRAME_FINISH);
 
   const [inspectedWork, setInspectedWork] = useState<FramedWork | null>(null);
   const [inquiryWork, setInquiryWork] = useState<FramedWork | null>(null);
@@ -346,10 +347,14 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
           <div
             aria-hidden="true"
             data-testid="room-location-badge"
-            className="pointer-events-none absolute left-2 top-2 z-30 border-2 border-[#1a1714] bg-[#f7f2e8]/92 px-1.5 py-0.5 font-mono text-[0.52rem] font-bold uppercase tracking-[0.11em] text-[#1a1714] shadow-[2px_2px_0_rgba(26,23,20,0.45)] sm:left-3.5 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[0.66rem]"
+            className="pointer-events-none absolute bottom-2 left-2 z-30 max-w-[46%] border-2 border-[#1a1714] bg-[#f7f2e8]/92 px-1.5 py-0.5 font-mono text-[0.52rem] font-bold uppercase tracking-[0.11em] text-[#1a1714] shadow-[2px_2px_0_rgba(26,23,20,0.45)] sm:bottom-3 sm:left-3.5 sm:max-w-none sm:px-2.5 sm:py-1 sm:text-[0.66rem]"
           >
-            {activeRoom.number} · {activeRoom.name} · {lightingMoodLabel(activeLighting)}
-            {lightingPref === 'auto' ? ' (LOCAL)' : ''}
+            <span className="sm:hidden">
+              {activeRoom.number} · {activeRoom.shortName}
+            </span>
+            <span className="hidden sm:inline">
+              {activeRoom.number} · {activeRoom.name}
+            </span>
           </div>
 
           <div
@@ -492,7 +497,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
               }`}
             >
               <span className="truncate">
-                0{work.slotIndex} · {work.title}
+                {String(work.slotIndex).padStart(2, '0')} · {work.title}
               </span>
               <span className="shrink-0 opacity-80">
                 {work.heightInches}″×{work.widthInches}″

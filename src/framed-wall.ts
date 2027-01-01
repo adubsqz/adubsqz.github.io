@@ -2,8 +2,9 @@ import type { Photo } from './types';
 
 export type LoftRoomId = 'blue-living' | 'two-story-loft' | 'yellow-chair';
 export type FramedFormat = 'singular' | 'triptych' | 'mosaic';
-export type FrameFinish = 'oak' | 'matte-black' | 'gold';
+export type FrameFinish = 'matte-black' | 'studio-white' | 'acrylic';
 export type LoftWall = 'left' | 'center-left' | 'center-right' | 'right';
+export type FramedSlotIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export type LightingMood = 'morning' | 'golden-hour' | 'evening';
 export type LightingPreference = 'auto' | LightingMood;
 
@@ -18,7 +19,7 @@ export interface FramedPlate {
 export interface FramedWork {
   id: string;
   roomId: LoftRoomId;
-  slotIndex: 1 | 2 | 3 | 4 | 5;
+  slotIndex: FramedSlotIndex;
   title: string;
   subtitle: string;
   format: FramedFormat;
@@ -67,6 +68,15 @@ export interface PixelDimensions {
   heightPx: number;
 }
 
+export interface WallBox {
+  leftPercent: number;
+  topPercent: number;
+  rightPercent: number;
+  bottomPercent: number;
+  widthPercent: number;
+  heightPercent: number;
+}
+
 export interface RoomScaleBox {
   widthPercent: number;
   heightPercent: number;
@@ -92,9 +102,10 @@ export const ROOM_SOFA_TOP_PERCENT = 44.5;
 
 /**
  * Consistent pixels-per-inch scale for framed works hung inside the 1200x675 room stage.
- * Slightly tighter than the old walkable rooms so four frames clear pixel-art furniture.
+ * Larger than the first four-print hang so pictures read clearly, while Room Scale stays
+ * honest to physical inches against the 84" sofa.
  */
-export const LOFT_WALL_PPI = 4.5;
+export const LOFT_WALL_PPI = 8;
 
 export const DEFAULT_ROOM_ID: LoftRoomId = 'blue-living';
 export const LOFT_ROOM_ORDER: readonly LoftRoomId[] = [
@@ -148,7 +159,8 @@ export const LOFT_ROOMS: Record<LoftRoomId, LoftRoomMeta> = {
   },
 };
 
-export const FRAME_FINISHES: readonly FrameFinish[] = ['oak', 'matte-black', 'gold'];
+export const FRAME_FINISHES: readonly FrameFinish[] = ['matte-black', 'studio-white', 'acrylic'];
+export const DEFAULT_FRAME_FINISH: FrameFinish = 'matte-black';
 export const LIGHTING_PREFERENCES: readonly LightingPreference[] = [
   'auto',
   'morning',
@@ -166,7 +178,7 @@ export function stillLifeAssetUrl(manifestPath: string): string {
 }
 
 /**
- * Twelve curated framed works spanning three swipeable pixel-art rooms (4 per room).
+ * Curated framed works spanning three swipeable pixel-art rooms.
  * Every plate uses an already-resized, ©-watermarked photograph from `src/gallery-manifest.json`.
  *
  * HOW TO UPDATE MEASUREMENTS OR EXTERNAL BUY LINKS:
@@ -185,11 +197,11 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Sun-dappled mint timber facade framed by overhanging creek greenery.',
     format: 'singular',
     wall: 'left',
-    hangLeftPercent: 31,
-    hangTopPercent: 22,
+    hangLeftPercent: 25,
+    hangTopPercent: 23,
     widthInches: 14,
     heightInches: 18,
-    matInches: 1.75,
+    matInches: 1.25,
     plates: [
       {
         manifestPath: 'color/creekside-mint-building.jpg',
@@ -205,11 +217,11 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'A pale garden house tucked into deep summer greenery.',
     format: 'singular',
     wall: 'center-left',
-    hangLeftPercent: 46,
-    hangTopPercent: 21,
+    hangLeftPercent: 37.5,
+    hangTopPercent: 22,
     widthInches: 18,
     heightInches: 14,
-    matInches: 1.75,
+    matInches: 1.25,
     plates: [
       {
         manifestPath: 'color/colorfulhousegreenery.jpg',
@@ -225,11 +237,11 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Cool blue glass and reflected sky across a modernist facade.',
     format: 'singular',
     wall: 'center-right',
-    hangLeftPercent: 61,
-    hangTopPercent: 21,
+    hangLeftPercent: 64,
+    hangTopPercent: 22,
     widthInches: 18,
     heightInches: 14,
-    matInches: 1.75,
+    matInches: 1.25,
     plates: [
       {
         manifestPath: 'color/hospitalwindows.jpg',
@@ -247,15 +259,95 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Painted metal stairs climbing a brick wall in late-day light.',
     format: 'singular',
     wall: 'right',
-    hangLeftPercent: 76,
-    hangTopPercent: 22,
+    hangLeftPercent: 77,
+    hangTopPercent: 23,
     widthInches: 14,
     heightInches: 18,
-    matInches: 1.75,
+    matInches: 1.25,
     plates: [
       {
         manifestPath: 'color/green-fire-escape.jpg',
         alt: 'Green metal fire escape climbing a sunlit brick building',
+      },
+    ],
+  },
+  {
+    id: 'blue-ka-tower',
+    roomId: 'blue-living',
+    slotIndex: 5,
+    title: 'KA Water Tower',
+    subtitle: 'A pale water tower rising through summer leaves.',
+    format: 'singular',
+    wall: 'left',
+    hangLeftPercent: 31,
+    hangTopPercent: 43,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 0,
+    plates: [
+      {
+        manifestPath: 'color/ka-water-tower.jpg',
+        alt: 'Water tower framed by green and red summer foliage',
+      },
+    ],
+  },
+  {
+    id: 'blue-denver-skyline',
+    roomId: 'blue-living',
+    slotIndex: 6,
+    title: 'Denver Skyline',
+    subtitle: 'Downtown towers and a striped chimney in late-day city light.',
+    format: 'singular',
+    wall: 'center-left',
+    hangLeftPercent: 45,
+    hangTopPercent: 43,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 1.25,
+    plates: [
+      {
+        manifestPath: 'color/denver-skyline-pencil.jpg',
+        alt: 'Denver downtown skyline with brick towers and a striped chimney',
+      },
+    ],
+  },
+  {
+    id: 'blue-manhattan-river',
+    roomId: 'blue-living',
+    slotIndex: 7,
+    title: 'Manhattan East River',
+    subtitle: 'A long blue skyline across the East River.',
+    format: 'singular',
+    wall: 'center-right',
+    hangLeftPercent: 59,
+    hangTopPercent: 43,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 0,
+    plates: [
+      {
+        manifestPath: 'color/manhattan-east-river.jpg',
+        alt: 'Manhattan skyline seen across the East River under a clear sky',
+      },
+    ],
+  },
+  {
+    id: 'blue-tudor-house',
+    roomId: 'blue-living',
+    slotIndex: 8,
+    title: 'Tudor House',
+    subtitle: 'A turreted neighborhood house behind a low metal fence.',
+    format: 'singular',
+    wall: 'right',
+    hangLeftPercent: 73,
+    hangTopPercent: 43,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 1.25,
+    plates: [
+      {
+        manifestPath: 'shooks_run/tudor.jpg',
+        alt: 'Tudor-style house with a turret, red door, and garden fence',
       },
     ],
   },
@@ -269,11 +361,11 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Painted treads and a graphic stairwell, still and unoccupied.',
     format: 'singular',
     wall: 'left',
-    hangLeftPercent: 20,
-    hangTopPercent: 18,
-    widthInches: 18,
+    hangLeftPercent: 15,
+    hangTopPercent: 20,
+    widthInches: 16,
     heightInches: 12,
-    matInches: 1.5,
+    matInches: 1.15,
     plates: [
       {
         manifestPath: 'color/colorfulstairs.jpg',
@@ -291,11 +383,11 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Warm brick Gothic facade and sunlit tracery against a pale sky.',
     format: 'singular',
     wall: 'center-left',
-    hangLeftPercent: 38,
-    hangTopPercent: 17,
-    widthInches: 18,
-    heightInches: 14,
-    matInches: 1.5,
+    hangLeftPercent: 28.5,
+    hangTopPercent: 20,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 1.15,
     plates: [
       {
         manifestPath: 'color/brick-gothic-church.jpg',
@@ -306,18 +398,62 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     ],
   },
   {
-    id: 'loft-loam-relief',
+    id: 'loft-chinatown-night',
     roomId: 'two-story-loft',
     slotIndex: 3,
+    title: 'Chinatown Night',
+    subtitle: 'Neon signs and traffic lights stacked down a night street.',
+    format: 'singular',
+    wall: 'center-right',
+    hangLeftPercent: 42,
+    hangTopPercent: 20,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 0,
+    plates: [
+      {
+        manifestPath: 'color/00033195-ames-chinatown.jpg',
+        alt: 'Night Chinatown street with neon signs and red traffic lights',
+        masterWidth: 6774,
+        masterHeight: 4492,
+      },
+    ],
+  },
+  {
+    id: 'loft-dusk-street',
+    roomId: 'two-story-loft',
+    slotIndex: 4,
+    title: 'Dusk Street',
+    subtitle: 'A downtown canyon and crosswalk in hard black-and-white daylight.',
+    format: 'singular',
+    wall: 'left',
+    hangLeftPercent: 16,
+    hangTopPercent: 55,
+    widthInches: 15,
+    heightInches: 12,
+    matInches: 1.15,
+    plates: [
+      {
+        manifestPath: 'bw/30570010-dusk.JPG',
+        alt: 'Black-and-white downtown street with towers, a crosswalk, and pedestrians',
+        masterWidth: 4181,
+        masterHeight: 6305,
+      },
+    ],
+  },
+  {
+    id: 'loft-loam-relief',
+    roomId: 'two-story-loft',
+    slotIndex: 5,
     title: 'Loam — Stone Relief',
     subtitle: 'Carved twin-owl architectural study on archival cotton rag.',
     format: 'singular',
-    wall: 'center-right',
-    hangLeftPercent: 18,
-    hangTopPercent: 54,
-    widthInches: 16,
+    wall: 'center-left',
+    hangLeftPercent: 28.5,
+    hangTopPercent: 55,
+    widthInches: 15,
     heightInches: 12,
-    matInches: 1.5,
+    matInches: 1.15,
     plates: [
       {
         manifestPath: 'bw/30570009-loam.JPG',
@@ -330,20 +466,64 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
   {
     id: 'loft-kiln-night',
     roomId: 'two-story-loft',
-    slotIndex: 4,
+    slotIndex: 6,
     title: 'Kiln — Empty Tables',
     subtitle: 'Night tables and chairs waiting under a lit bridge, still and unoccupied.',
     format: 'singular',
-    wall: 'right',
-    hangLeftPercent: 66,
-    hangTopPercent: 54,
-    widthInches: 16,
+    wall: 'center-right',
+    hangLeftPercent: 41,
+    hangTopPercent: 55,
+    widthInches: 15,
     heightInches: 12,
-    matInches: 1.5,
+    matInches: 1.15,
     plates: [
       {
         manifestPath: 'bw/30570008-kiln.JPG',
         alt: 'Black-and-white night view of empty cafe tables beneath a lit bridge',
+        masterWidth: 6305,
+        masterHeight: 4181,
+      },
+    ],
+  },
+  {
+    id: 'loft-sidewalk-shadows',
+    roomId: 'two-story-loft',
+    slotIndex: 7,
+    title: 'Sidewalk Shadows',
+    subtitle: 'Long afternoon shadows and a colonnade along a city sidewalk.',
+    format: 'singular',
+    wall: 'right',
+    hangLeftPercent: 53.5,
+    hangTopPercent: 55,
+    widthInches: 15,
+    heightInches: 12,
+    matInches: 0,
+    plates: [
+      {
+        manifestPath: 'bw/sidewalk-shadows.jpg',
+        alt: 'Black-and-white city sidewalk with long shadows, parked cars, and a colonnade',
+        masterWidth: 6774,
+        masterHeight: 4492,
+      },
+    ],
+  },
+  {
+    id: 'loft-nitehawk-marquee',
+    roomId: 'two-story-loft',
+    slotIndex: 8,
+    title: 'Nitehawk Marquee',
+    subtitle: 'A glowing theater marquee on a dark neighborhood street.',
+    format: 'singular',
+    wall: 'right',
+    hangLeftPercent: 66,
+    hangTopPercent: 55,
+    widthInches: 15,
+    heightInches: 12,
+    matInches: 1.15,
+    plates: [
+      {
+        manifestPath: 'color/nitehawk-marquee.jpg',
+        alt: 'Night view of the Nitehawk theater marquee glowing over the sidewalk',
         masterWidth: 6305,
         masterHeight: 4181,
       },
@@ -359,11 +539,11 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'A dense bouquet of yellow chrysanthemums in warm indoor light.',
     format: 'singular',
     wall: 'left',
-    hangLeftPercent: 28,
-    hangTopPercent: 18,
-    widthInches: 14,
-    heightInches: 18,
-    matInches: 1.75,
+    hangLeftPercent: 34,
+    hangTopPercent: 12.5,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 1.25,
     plates: [
       {
         manifestPath: 'color/yellow-mums.jpg',
@@ -379,11 +559,11 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Warm evening turquoise water settling under twilight pines.',
     format: 'singular',
     wall: 'center-left',
-    hangLeftPercent: 46,
-    hangTopPercent: 17,
-    widthInches: 18,
-    heightInches: 14,
-    matInches: 1.75,
+    hangLeftPercent: 50,
+    hangTopPercent: 12.5,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 1.25,
     plates: [
       {
         manifestPath: 'color/backyard-pool-dusk.jpg',
@@ -399,11 +579,11 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Ivy climbing a pale garden wall in late-afternoon green.',
     format: 'singular',
     wall: 'center-right',
-    hangLeftPercent: 64,
-    hangTopPercent: 17,
-    widthInches: 14,
-    heightInches: 18,
-    matInches: 1.75,
+    hangLeftPercent: 66,
+    hangTopPercent: 12.5,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 0,
     plates: [
       {
         manifestPath: 'color/creeper-wall.jpg',
@@ -420,16 +600,76 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     format: 'singular',
     wall: 'right',
     hangLeftPercent: 82,
-    hangTopPercent: 18,
+    hangTopPercent: 12.5,
     widthInches: 16,
-    heightInches: 14,
-    matInches: 1.5,
+    heightInches: 12,
+    matInches: 1.25,
     plates: [
       {
         manifestPath: 'color/00033195-ames-neon-moon.jpg',
         alt: 'Night street scene with a glowing circular neon moon sign',
         masterWidth: 6774,
         masterHeight: 4492,
+      },
+    ],
+  },
+  {
+    id: 'yellow-railing-leak',
+    roomId: 'yellow-chair',
+    slotIndex: 5,
+    title: 'Railing Light Leak',
+    subtitle: 'Warm window blinds striped across a dark railing.',
+    format: 'singular',
+    wall: 'left',
+    hangLeftPercent: 38,
+    hangTopPercent: 28.6,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 1.25,
+    plates: [
+      {
+        manifestPath: 'color/railing-light-leak.jpg',
+        alt: 'Warm window light leaking across a dark interior railing',
+      },
+    ],
+  },
+  {
+    id: 'yellow-rain-puddle',
+    roomId: 'yellow-chair',
+    slotIndex: 6,
+    title: 'Rain Puddle',
+    subtitle: 'Leaves and rain rings spreading across a quiet puddle.',
+    format: 'singular',
+    wall: 'center-left',
+    hangLeftPercent: 56,
+    hangTopPercent: 28.6,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 0,
+    plates: [
+      {
+        manifestPath: 'color/rain-puddle-ripples.jpg',
+        alt: 'Raindrops ringing a puddle scattered with fallen leaves',
+      },
+    ],
+  },
+  {
+    id: 'yellow-organic-cleaners',
+    roomId: 'yellow-chair',
+    slotIndex: 7,
+    title: 'Organic Cleaners',
+    subtitle: 'A green laundromat sign glowing over a night storefront.',
+    format: 'singular',
+    wall: 'center-right',
+    hangLeftPercent: 70,
+    hangTopPercent: 28.6,
+    widthInches: 16,
+    heightInches: 12,
+    matInches: 1.25,
+    plates: [
+      {
+        manifestPath: 'color/organic-cleaners.jpg',
+        alt: 'Night storefront with a bright green Organic Cleaners laundromat sign',
       },
     ],
   },
@@ -456,6 +696,26 @@ export function framePixelSize(
   return {
     widthPx: Math.round(work.widthInches * ppi),
     heightPx: Math.round(work.heightInches * ppi),
+  };
+}
+
+/** Percentage box of a hung work on the 16:9 room stage, centered on its hang point. */
+export function frameWallBox(
+  work: Pick<FramedWork, 'widthInches' | 'heightInches' | 'hangLeftPercent' | 'hangTopPercent'>,
+  ppi: number = LOFT_WALL_PPI,
+): WallBox {
+  const px = framePixelSize(work, ppi);
+  const widthPercent = Number(((px.widthPx / LOFT_STAGE_WIDTH) * 100).toFixed(2));
+  const heightPercent = Number(((px.heightPx / LOFT_STAGE_HEIGHT) * 100).toFixed(2));
+  const leftPercent = Number((work.hangLeftPercent - widthPercent / 2).toFixed(2));
+  const topPercent = Number((work.hangTopPercent - heightPercent / 2).toFixed(2));
+  return {
+    leftPercent,
+    topPercent,
+    rightPercent: Number((leftPercent + widthPercent).toFixed(2)),
+    bottomPercent: Number((topPercent + heightPercent).toFixed(2)),
+    widthPercent,
+    heightPercent,
   };
 }
 
@@ -554,12 +814,12 @@ export function lightingPreferenceLabel(pref: LightingPreference): string {
 
 export function frameFinishLabel(finish: FrameFinish): string {
   switch (finish) {
-    case 'oak':
-      return 'Oak';
     case 'matte-black':
       return 'Matte Black';
-    case 'gold':
-      return 'Gold';
+    case 'studio-white':
+      return 'Studio White';
+    case 'acrylic':
+      return 'Acrylic';
     default:
       return assertNever(finish);
   }

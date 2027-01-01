@@ -19,12 +19,12 @@ function assertNever(value: never): never {
 
 function frameFinishClass(finish: FrameFinish): string {
   switch (finish) {
-    case 'oak':
-      return 'loft-frame--oak';
     case 'matte-black':
       return 'loft-frame--matte-black';
-    case 'gold':
-      return 'loft-frame--gold';
+    case 'studio-white':
+      return 'loft-frame--studio-white';
+    case 'acrylic':
+      return 'loft-frame--acrylic';
     default:
       return assertNever(finish);
   }
@@ -172,11 +172,17 @@ export default function FramedArtwork({
   className = '',
 }: FramedArtworkProps) {
   const framePaddingClass =
-    variant === 'inspect'
-      ? 'p-[11px] sm:p-[14px]'
-      : variant === 'room-scale'
-        ? 'p-[4px] sm:p-[5px]'
-        : 'p-[6px] sm:p-[7px]';
+    finish === 'acrylic'
+      ? variant === 'inspect'
+        ? 'p-[7px] sm:p-[9px]'
+        : variant === 'room-scale'
+          ? 'p-[3px] sm:p-[4px]'
+          : 'p-[4px] sm:p-[5px]'
+      : variant === 'inspect'
+        ? 'p-[9px] sm:p-[12px]'
+        : variant === 'room-scale'
+          ? 'p-[3px] sm:p-[4px]'
+          : 'p-[5px] sm:p-[6px]';
 
   return (
     <div

@@ -6,7 +6,7 @@ import LoftGalleryView from './LoftGalleryView';
 import LoftInspectModal from './LoftInspectModal';
 
 describe('LoftGalleryView', () => {
-  it('renders the Blue Living Room with four watermarked manifest works, swipe controls, and local lighting', () => {
+  it('renders the Blue Living Room with many watermarked manifest works, swipe controls, and local lighting', () => {
     const morning = new Date(2026, 6, 1, 9, 30);
     render(<LoftGalleryView now={morning} />);
 
@@ -14,13 +14,13 @@ describe('LoftGalleryView', () => {
     expect(gallery).toHaveAttribute('data-ground', 'grain-paper');
     expect(gallery).toHaveAttribute('data-room', 'blue-living');
     expect(gallery).toHaveAttribute('data-lighting', 'morning');
-    expect(gallery).toHaveAttribute('data-finish', 'oak');
+    expect(gallery).toHaveAttribute('data-finish', 'matte-black');
 
     const works = screen.getAllByTestId('loft-framed-work');
-    expect(works).toHaveLength(4);
+    expect(works.length).toBeGreaterThanOrEqual(7);
     expect(works[0]).toHaveAttribute('data-highlighted', 'true');
     expect(screen.queryByTestId('loft-trainer')).not.toBeInTheDocument();
-    expect(screen.getAllByTestId('framed-water-stamp').length).toBe(4);
+    expect(screen.getAllByTestId('framed-water-stamp').length).toBe(works.length);
     expect(screen.getByTestId('room-prev-btn')).toBeDisabled();
     expect(screen.getByTestId('room-next-btn')).not.toBeDisabled();
   });
@@ -34,7 +34,7 @@ describe('LoftGalleryView', () => {
 
     await user.click(screen.getByTestId('room-tab-two-story-loft'));
     expect(gallery).toHaveAttribute('data-room', 'two-story-loft');
-    expect(screen.getAllByTestId('loft-framed-work')).toHaveLength(4);
+    expect(screen.getAllByTestId('loft-framed-work').length).toBeGreaterThanOrEqual(7);
     expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/02 · Two-Story Loft/i);
     expect(screen.getByTestId('room-prev-btn')).not.toBeDisabled();
     expect(screen.getByTestId('room-next-btn')).not.toBeDisabled();
@@ -67,8 +67,11 @@ describe('LoftGalleryView', () => {
     await user.click(screen.getByTestId('finish-toggle-matte-black'));
     expect(gallery).toHaveAttribute('data-finish', 'matte-black');
 
-    await user.click(screen.getByTestId('finish-toggle-gold'));
-    expect(gallery).toHaveAttribute('data-finish', 'gold');
+    await user.click(screen.getByTestId('finish-toggle-studio-white'));
+    expect(gallery).toHaveAttribute('data-finish', 'studio-white');
+
+    await user.click(screen.getByTestId('finish-toggle-acrylic'));
+    expect(gallery).toHaveAttribute('data-finish', 'acrylic');
   });
 
   it('highlights a picture, opens it larger, and connects Buy/Contact', async () => {
@@ -85,7 +88,7 @@ describe('LoftGalleryView', () => {
 
     await user.click(works[1]);
     const dialog = await screen.findByTestId('loft-inspect-dialog');
-    expect(within(dialog).getByTestId('inspect-dimensions')).toHaveTextContent('14″ × 18″ (L × W)');
+    expect(within(dialog).getByTestId('inspect-dimensions')).toHaveTextContent('12″ × 16″ (L × W)');
     expect(within(dialog).getByTestId('inspect-format')).toHaveTextContent('Singular');
     expect(within(dialog).getByTestId('close-inspect-stage')).toBeInTheDocument();
 
@@ -100,8 +103,12 @@ describe('LoftGalleryView', () => {
     expect(await screen.findByRole('dialog', { name: /request a print quote/i })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^cancel$/i }));
 
-    await user.click(screen.getAllByTestId('loft-framed-work')[2]);
-    await user.click(screen.getAllByTestId('loft-framed-work')[2]);
+    const loam = screen.getAllByTestId('loft-framed-work').find(
+      (node) => node.getAttribute('data-work-id') === 'loft-loam-relief',
+    );
+    expect(loam).toBeTruthy();
+    await user.click(loam!);
+    await user.click(loam!);
     const secondDialog = await screen.findByTestId('loft-inspect-dialog');
     await user.click(within(secondDialog).getByTestId('inspect-contact-me'));
     const contactDialog = await screen.findByRole('dialog', { name: /contact/i });
@@ -140,7 +147,7 @@ describe('LoftGalleryView', () => {
     render(
       <LoftInspectModal
         work={workWithLink}
-        finish="oak"
+        finish="matte-black"
         onFinishChange={vi.fn()}
         onClose={vi.fn()}
         onContact={vi.fn()}

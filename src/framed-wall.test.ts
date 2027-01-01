@@ -13,6 +13,7 @@ import {
   formatDimensionsInches,
   frameFinishLabel,
   framePixelSize,
+  frameWallBox,
   framedFormatLabel,
   lightingMoodLabel,
   lightingPreferenceLabel,
@@ -44,21 +45,21 @@ function collectManifestPaths(): Set<string> {
 }
 
 describe('framed-wall multi-room catalog, physical scale, and lighting engine', () => {
-  it('defines three pixel-art rooms with 3-5 real watermarked manifest works per room', () => {
+  it('defines three pixel-art rooms with many real watermarked manifest works per room', () => {
     expect(LOFT_ROOM_ORDER).toEqual(['blue-living', 'two-story-loft', 'yellow-chair']);
     expect(DEFAULT_ROOM_ID).toBe('blue-living');
-    expect(FRAMED_WORKS).toHaveLength(12);
+    expect(FRAMED_WORKS.length).toBeGreaterThanOrEqual(21);
+    expect(LOFT_WALL_PPI).toBeGreaterThanOrEqual(8);
 
     const manifestPaths = collectManifestPaths();
     for (const roomId of LOFT_ROOM_ORDER) {
       const works = worksForRoom(roomId);
-      expect(works.length).toBeGreaterThanOrEqual(3);
-      expect(works.length).toBeLessThanOrEqual(5);
-      expect(works.map((w) => w.wall)).toEqual(['left', 'center-left', 'center-right', 'right']);
+      expect(works.length).toBeGreaterThanOrEqual(7);
       expect(LOFT_ROOMS[roomId].backdropSrc).toMatch(
         /^\/loft\/room-(blue-living|two-story-loft|yellow-chair)\.jpg$/,
       );
       expect(defaultHighlightedWorkId(roomId)).toBe(works[0].id);
+      expect(works.map((w) => w.slotIndex)).toEqual(works.map((_, index) => index + 1));
       for (const work of works) {
         expect(work.plates.length).toBeGreaterThanOrEqual(1);
         expect(work.hangLeftPercent).toBeGreaterThan(8);
@@ -70,6 +71,67 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
           expect(stillLifeAssetUrl(plate.manifestPath)).toMatch(
             /^\/photos\/still-life\/.+\.(jpe?g|png|webp)$/i,
           );
+        }
+      }
+    }
+  });
+
+  it('keeps hung frames from overlapping each other or room furniture and lights', () => {
+    type KeepOut = { left: number; top: number; right: number; bottom: number };
+    const keepOuts: Record<string, readonly KeepOut[]> = {
+      'blue-living': [
+        { left: 0, top: 0, right: 16, bottom: 100 },
+        { left: 44, top: 0, right: 56, bottom: 24 },
+        { left: 14, top: 48, right: 25, bottom: 80 },
+        { left: 28, top: 54, right: 69, bottom: 82 },
+        { left: 86, top: 22, right: 100, bottom: 90 },
+      ],
+      'two-story-loft': [
+        { left: 48, top: 16, right: 62, bottom: 40 },
+        { left: 63, top: 4, right: 81, bottom: 40 },
+        { left: 76, top: 16, right: 88, bottom: 44 },
+        { left: 8, top: 39, right: 78, bottom: 47 },
+        { left: 23, top: 63, right: 61, bottom: 90 },
+        { left: 73, top: 42, right: 100, bottom: 100 },
+      ],
+      'yellow-chair': [
+        { left: 12, top: 18, right: 25, bottom: 86 },
+        { left: 3, top: 42, right: 26, bottom: 90 },
+        { left: 27, top: 39, right: 53, bottom: 90 },
+        { left: 54, top: 36.2, right: 77, bottom: 82 },
+        { left: 77.5, top: 30, right: 98, bottom: 90 },
+      ],
+    };
+
+    const overlaps = (
+      a: { left: number; top: number; right: number; bottom: number },
+      b: { left: number; top: number; right: number; bottom: number },
+    ) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+    for (const roomId of LOFT_ROOM_ORDER) {
+      const works = worksForRoom(roomId);
+      const boxes = works.map((work) => {
+        const box = frameWallBox(work);
+        return {
+          id: work.id,
+          left: box.leftPercent,
+          top: box.topPercent,
+          right: box.rightPercent,
+          bottom: box.bottomPercent,
+        };
+      });
+
+      for (let i = 0; i < boxes.length; i += 1) {
+        const box = boxes[i];
+        expect(box.left).toBeGreaterThanOrEqual(8);
+        expect(box.right).toBeLessThanOrEqual(92);
+        expect(box.top).toBeGreaterThanOrEqual(4);
+        expect(box.bottom).toBeLessThanOrEqual(64);
+        for (const keepOut of keepOuts[roomId]) {
+          expect(overlaps(box, keepOut), `${box.id} overlaps furniture`).toBe(false);
+        }
+        for (let j = i + 1; j < boxes.length; j += 1) {
+          expect(overlaps(box, boxes[j]), `${box.id} overlaps ${boxes[j].id}`).toBe(false);
         }
       }
     }
@@ -134,9 +196,9 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
     expect(lightingPreferenceLabel('morning')).toBe('Morning');
     expect(lightingPreferenceLabel('golden-hour')).toBe('Golden Hour');
     expect(lightingPreferenceLabel('evening')).toBe('Evening');
-    expect(frameFinishLabel('oak')).toBe('Oak');
     expect(frameFinishLabel('matte-black')).toBe('Matte Black');
-    expect(frameFinishLabel('gold')).toBe('Gold');
+    expect(frameFinishLabel('studio-white')).toBe('Studio White');
+    expect(frameFinishLabel('acrylic')).toBe('Acrylic');
     expect(framedFormatLabel('singular')).toBe('Singular');
     expect(framedFormatLabel('triptych')).toBe('Triptych');
     expect(framedFormatLabel('mosaic')).toBe('Mosaic');
@@ -149,11 +211,11 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
     expect(photo.id).toBe('blue-creekside-mint');
     expect(photo.src).toBe('/photos/still-life/color/creekside-mint-building.jpg');
 
-    const notes = buildWorkInquiryNotes(church, 'gold');
+    const notes = buildWorkInquiryNotes(church, 'acrylic');
     expect(notes).toContain('Room: Two-Story Loft');
     expect(notes).toContain('Brick Gothic Church');
     expect(notes).toContain('Singular');
-    expect(notes).toContain('14″ × 18″ (L × W)');
-    expect(notes).toContain('Gold');
+    expect(notes).toContain('12″ × 16″ (L × W)');
+    expect(notes).toContain('Acrylic');
   });
 });

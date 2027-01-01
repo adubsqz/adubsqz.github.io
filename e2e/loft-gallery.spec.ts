@@ -11,17 +11,17 @@ test.describe('swipeable pixel-art Blue Living Room, Two-Story Loft, and Yellow 
     await expect(gallery).toBeVisible();
     await expect(gallery).toHaveAttribute('data-ground', 'grain-paper');
     await expect(gallery).toHaveAttribute('data-room', 'blue-living');
-    await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
+    await expect(page.getByTestId('loft-framed-work')).toHaveCount(8);
     await expect(page.getByTestId('loft-trainer')).toHaveCount(0);
-    await expect(page.getByTestId('framed-water-stamp')).toHaveCount(4);
+    await expect(page.getByTestId('framed-water-stamp')).toHaveCount(8);
 
     await page.keyboard.press('ArrowRight');
     await expect(gallery).toHaveAttribute('data-room', 'two-story-loft');
-    await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
+    await expect(page.getByTestId('loft-framed-work')).toHaveCount(8);
 
     await page.getByTestId('room-next-btn').click();
     await expect(gallery).toHaveAttribute('data-room', 'yellow-chair');
-    await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
+    await expect(page.getByTestId('loft-framed-work')).toHaveCount(7);
 
     await page.getByTestId('room-prev-btn').click();
     await expect(gallery).toHaveAttribute('data-room', 'two-story-loft');
@@ -42,8 +42,10 @@ test.describe('swipeable pixel-art Blue Living Room, Two-Story Loft, and Yellow 
 
     await page.getByTestId('finish-toggle-matte-black').click();
     await expect(gallery).toHaveAttribute('data-finish', 'matte-black');
-    await page.getByTestId('finish-toggle-gold').click();
-    await expect(gallery).toHaveAttribute('data-finish', 'gold');
+    await page.getByTestId('finish-toggle-studio-white').click();
+    await expect(gallery).toHaveAttribute('data-finish', 'studio-white');
+    await page.getByTestId('finish-toggle-acrylic').click();
+    await expect(gallery).toHaveAttribute('data-finish', 'acrylic');
 
     const secondWork = page.getByTestId('loft-framed-work').nth(1);
     await secondWork.click();
@@ -51,7 +53,7 @@ test.describe('swipeable pixel-art Blue Living Room, Two-Story Loft, and Yellow 
     await secondWork.click();
     const dialog = page.getByTestId('loft-inspect-dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByTestId('inspect-dimensions')).toContainText('14″ × 18″');
+    await expect(dialog.getByTestId('inspect-dimensions')).toContainText('12″ × 16″');
     await expect(dialog.getByTestId('inspect-format')).toContainText('Singular');
 
     await dialog.getByTestId('room-scale-toggle').click();
@@ -67,7 +69,7 @@ test.describe('swipeable pixel-art Blue Living Room, Two-Story Loft, and Yellow 
     await page.goto('/');
 
     await expect(page.getByTestId('loft-gallery')).toBeVisible();
-    await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
+    await expect(page.getByTestId('loft-framed-work')).toHaveCount(8);
     await expect(page.getByTestId('loft-trainer')).toHaveCount(0);
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,

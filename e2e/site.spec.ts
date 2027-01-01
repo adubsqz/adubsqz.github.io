@@ -10,7 +10,7 @@ test.describe('site', () => {
     await expect(page.getByRole('button', { name: /^work$/i })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: /^portfolio$/i })).toBeVisible();
     await expect(page.getByTestId('loft-gallery')).toHaveAttribute('data-ground', 'grain-paper');
-    await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
+    await expect(page.getByTestId('loft-framed-work')).toHaveCount(8);
 
     await page.getByRole('button', { name: /^portfolio$/i }).click();
     await expect(page.getByRole('region', { name: /portfolio/i })).toBeVisible();
@@ -60,6 +60,6 @@ test.describe('site', () => {
     await expect(page.getByRole('dialog', { name: /contact/i })).toHaveCount(0);
 
     await page.getByRole('button', { name: /^work$/i }).click();
-    await expect(page.getByTestId('loft-framed-work')).toHaveCount(4);
+    await expect(page.getByTestId('loft-framed-work')).toHaveCount(8);
   });
 });
