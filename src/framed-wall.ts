@@ -2,11 +2,9 @@ import type { Photo } from './types';
 
 export type LoftRoomId = 'blue-living' | 'two-story-loft' | 'yellow-chair';
 export type FramedFormat = 'singular' | 'triptych' | 'mosaic';
-export type FrameFinish = 'matte-black' | 'studio-white' | 'acrylic';
+export type FrameFinish = 'matte-black' | 'studio-white';
 export type LoftWall = 'left' | 'center-left' | 'center-right' | 'right';
 export type FramedSlotIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
-export type LightingMood = 'morning' | 'golden-hour' | 'evening';
-export type LightingPreference = 'auto' | LightingMood;
 
 export interface FramedPlate {
   /** Relative path under `public/photos/still-life/` (must exist in `src/gallery-manifest.json`). */
@@ -35,10 +33,7 @@ export interface FramedWork {
   matInches: number;
   /** Real original photographs published in `/public/photos/still-life/`. */
   plates: readonly FramedPlate[];
-  /**
-   * Optional external marketplace listing URL (e.g. Etsy) for "Buy now".
-   * Leave undefined to fall back to the print quote inquiry modal (no on-site checkout).
-   */
+  /** Optional external listing URL retained on the catalog record; Work inspect no longer sells in-dialog. */
   buyUrl?: string;
   /** Marks a slot using a real published original until the final dedicated scan is added. */
   isPlaceholderOriginal?: boolean;
@@ -102,10 +97,18 @@ export const ROOM_SOFA_TOP_PERCENT = 44.5;
 
 /**
  * Consistent pixels-per-inch scale for framed works hung inside the 1200x675 room stage.
- * Larger than the first four-print hang so pictures read clearly, while Room Scale stays
- * honest to physical inches against the 84" sofa.
+ * Blue Living and the Yellow Chair Room hang at 10 PPI. The Two-Story Loft hangs at 9 PPI
+ * so larger prints still clear the loft computer desk and sofa. Yellow Chair prints stay
+ * above the chair, lamp, plants, and hi-fi. Room Scale stays honest to physical inches
+ * against the 84" sofa.
  */
-export const LOFT_WALL_PPI = 8;
+export const LOFT_WALL_PPI = 10;
+
+export const LOFT_WALL_PPI_BY_ROOM: Record<LoftRoomId, number> = {
+  'blue-living': 10,
+  'two-story-loft': 9,
+  'yellow-chair': 10,
+};
 
 export const DEFAULT_ROOM_ID: LoftRoomId = 'blue-living';
 export const LOFT_ROOM_ORDER: readonly LoftRoomId[] = [
@@ -149,24 +152,18 @@ export const LOFT_ROOMS: Record<LoftRoomId, LoftRoomMeta> = {
     number: '03',
     name: 'Yellow Chair Room',
     shortName: 'Yellow Chair',
-    districtTag: 'Vintage Wallpaper · Chair & CRT',
-    vibe: 'Yellow armchair, vintage television, and patterned wallpaper — warmer domestic frames on the open wall.',
+    districtTag: 'Vintage Wallpaper · Chair & Hi-Fi',
+    vibe: 'Yellow armchair, cinder-block hi-fi with turntable and speakers, and patterned wallpaper — warmer domestic frames on the open wall.',
     backdropSrc: `${publicBase}/loft/room-yellow-chair.jpg`,
     backdropAlt:
-      'Pixel-art sitting room with yellow armchair, vintage CRT, patterned wallpaper, and empty wall space for photographs',
+      'Pixel-art sitting room with yellow armchair, cinder-block hi-fi stereo, patterned wallpaper, and empty wall space for photographs',
     leftRoomId: 'two-story-loft',
     rightRoomId: null,
   },
 };
 
-export const FRAME_FINISHES: readonly FrameFinish[] = ['matte-black', 'studio-white', 'acrylic'];
+export const FRAME_FINISHES: readonly FrameFinish[] = ['matte-black', 'studio-white'];
 export const DEFAULT_FRAME_FINISH: FrameFinish = 'matte-black';
-export const LIGHTING_PREFERENCES: readonly LightingPreference[] = [
-  'auto',
-  'morning',
-  'golden-hour',
-  'evening',
-];
 
 function assertNever(value: never): never {
   throw new Error(`Unexpected variant: ${String(value)}`);
@@ -184,8 +181,7 @@ export function stillLifeAssetUrl(manifestPath: string): string {
  * HOW TO UPDATE MEASUREMENTS OR EXTERNAL BUY LINKS:
  * 1. Exact dimensions: edit `widthInches` and `heightInches` on any piece below. Both the
  *    in-room wall hanging size and the 84" sofa Room Scale preview update mathematically.
- * 2. External checkout (e.g. Etsy): set `buyUrl: 'https://www.etsy.com/listing/...'` on any piece.
- *    When omitted, "Buy now" opens the existing print quote inquiry modal instead.
+ * 2. Purchase contact: inspect uses Contact me to purchase; keep `buyUrl` only if a later flow needs it.
  */
 export const FRAMED_WORKS: readonly FramedWork[] = [
   // ── 01 · BLUE LIVING ROOM (cool domestic color, plants, quiet streets) ──────────────
@@ -197,8 +193,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Sun-dappled mint timber facade framed by overhanging creek greenery.',
     format: 'singular',
     wall: 'left',
-    hangLeftPercent: 25,
-    hangTopPercent: 23,
+    hangLeftPercent: 22.5,
+    hangTopPercent: 20,
     widthInches: 14,
     heightInches: 18,
     matInches: 1.25,
@@ -217,8 +213,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'A pale garden house tucked into deep summer greenery.',
     format: 'singular',
     wall: 'center-left',
-    hangLeftPercent: 37.5,
-    hangTopPercent: 22,
+    hangLeftPercent: 36.2,
+    hangTopPercent: 20,
     widthInches: 18,
     heightInches: 14,
     matInches: 1.25,
@@ -238,7 +234,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     format: 'singular',
     wall: 'center-right',
     hangLeftPercent: 64,
-    hangTopPercent: 22,
+    hangTopPercent: 20,
     widthInches: 18,
     heightInches: 14,
     matInches: 1.25,
@@ -259,8 +255,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Painted metal stairs climbing a brick wall in late-day light.',
     format: 'singular',
     wall: 'right',
-    hangLeftPercent: 77,
-    hangTopPercent: 23,
+    hangLeftPercent: 79,
+    hangTopPercent: 20,
     widthInches: 14,
     heightInches: 18,
     matInches: 1.25,
@@ -279,7 +275,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'A pale water tower rising through summer leaves.',
     format: 'singular',
     wall: 'left',
-    hangLeftPercent: 31,
+    hangLeftPercent: 32,
     hangTopPercent: 43,
     widthInches: 16,
     heightInches: 12,
@@ -299,7 +295,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Downtown towers and a striped chimney in late-day city light.',
     format: 'singular',
     wall: 'center-left',
-    hangLeftPercent: 45,
+    hangLeftPercent: 46,
     hangTopPercent: 43,
     widthInches: 16,
     heightInches: 12,
@@ -319,7 +315,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'A long blue skyline across the East River.',
     format: 'singular',
     wall: 'center-right',
-    hangLeftPercent: 59,
+    hangLeftPercent: 60,
     hangTopPercent: 43,
     widthInches: 16,
     heightInches: 12,
@@ -339,7 +335,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'A turreted neighborhood house behind a low metal fence.',
     format: 'singular',
     wall: 'right',
-    hangLeftPercent: 73,
+    hangLeftPercent: 74,
     hangTopPercent: 43,
     widthInches: 16,
     heightInches: 12,
@@ -361,8 +357,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Painted treads and a graphic stairwell, still and unoccupied.',
     format: 'singular',
     wall: 'left',
-    hangLeftPercent: 15,
-    hangTopPercent: 20,
+    hangLeftPercent: 15.5,
+    hangTopPercent: 18,
     widthInches: 16,
     heightInches: 12,
     matInches: 1.15,
@@ -384,7 +380,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     format: 'singular',
     wall: 'center-left',
     hangLeftPercent: 28.5,
-    hangTopPercent: 20,
+    hangTopPercent: 18,
     widthInches: 16,
     heightInches: 12,
     matInches: 1.15,
@@ -405,8 +401,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Neon signs and traffic lights stacked down a night street.',
     format: 'singular',
     wall: 'center-right',
-    hangLeftPercent: 42,
-    hangTopPercent: 20,
+    hangLeftPercent: 41.5,
+    hangTopPercent: 18,
     widthInches: 16,
     heightInches: 12,
     matInches: 0,
@@ -428,7 +424,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     format: 'singular',
     wall: 'left',
     hangLeftPercent: 16,
-    hangTopPercent: 55,
+    hangTopPercent: 55.5,
     widthInches: 15,
     heightInches: 12,
     matInches: 1.15,
@@ -449,8 +445,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Carved twin-owl architectural study on archival cotton rag.',
     format: 'singular',
     wall: 'center-left',
-    hangLeftPercent: 28.5,
-    hangTopPercent: 55,
+    hangLeftPercent: 28.6,
+    hangTopPercent: 55.5,
     widthInches: 15,
     heightInches: 12,
     matInches: 1.15,
@@ -471,8 +467,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Night tables and chairs waiting under a lit bridge, still and unoccupied.',
     format: 'singular',
     wall: 'center-right',
-    hangLeftPercent: 41,
-    hangTopPercent: 55,
+    hangLeftPercent: 41.2,
+    hangTopPercent: 55.5,
     widthInches: 15,
     heightInches: 12,
     matInches: 1.15,
@@ -493,8 +489,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'Long afternoon shadows and a colonnade along a city sidewalk.',
     format: 'singular',
     wall: 'right',
-    hangLeftPercent: 53.5,
-    hangTopPercent: 55,
+    hangLeftPercent: 53.8,
+    hangTopPercent: 55.5,
     widthInches: 15,
     heightInches: 12,
     matInches: 0,
@@ -515,8 +511,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'A glowing theater marquee on a dark neighborhood street.',
     format: 'singular',
     wall: 'right',
-    hangLeftPercent: 66,
-    hangTopPercent: 55,
+    hangLeftPercent: 66.4,
+    hangTopPercent: 55.5,
     widthInches: 15,
     heightInches: 12,
     matInches: 1.15,
@@ -540,7 +536,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     format: 'singular',
     wall: 'left',
     hangLeftPercent: 34,
-    hangTopPercent: 12.5,
+    hangTopPercent: 13.4,
     widthInches: 16,
     heightInches: 12,
     matInches: 1.25,
@@ -560,7 +556,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     format: 'singular',
     wall: 'center-left',
     hangLeftPercent: 50,
-    hangTopPercent: 12.5,
+    hangTopPercent: 13.4,
     widthInches: 16,
     heightInches: 12,
     matInches: 1.25,
@@ -580,7 +576,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     format: 'singular',
     wall: 'center-right',
     hangLeftPercent: 66,
-    hangTopPercent: 12.5,
+    hangTopPercent: 13.4,
     widthInches: 16,
     heightInches: 12,
     matInches: 0,
@@ -600,7 +596,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     format: 'singular',
     wall: 'right',
     hangLeftPercent: 82,
-    hangTopPercent: 12.5,
+    hangTopPercent: 13.4,
     widthInches: 16,
     heightInches: 12,
     matInches: 1.25,
@@ -622,7 +618,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     format: 'singular',
     wall: 'left',
     hangLeftPercent: 38,
-    hangTopPercent: 28.6,
+    hangTopPercent: 32.2,
     widthInches: 16,
     heightInches: 12,
     matInches: 1.25,
@@ -642,7 +638,7 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     format: 'singular',
     wall: 'center-left',
     hangLeftPercent: 56,
-    hangTopPercent: 28.6,
+    hangTopPercent: 32.2,
     widthInches: 16,
     heightInches: 12,
     matInches: 0,
@@ -661,8 +657,8 @@ export const FRAMED_WORKS: readonly FramedWork[] = [
     subtitle: 'A green laundromat sign glowing over a night storefront.',
     format: 'singular',
     wall: 'center-right',
-    hangLeftPercent: 70,
-    hangTopPercent: 28.6,
+    hangLeftPercent: 72,
+    hangTopPercent: 32.2,
     widthInches: 16,
     heightInches: 12,
     matInches: 1.25,
@@ -688,6 +684,17 @@ export function defaultHighlightedWorkId(roomId: LoftRoomId): string {
   return first.id;
 }
 
+export function wallPpiForRoom(roomId: LoftRoomId): number {
+  switch (roomId) {
+    case 'blue-living':
+    case 'two-story-loft':
+    case 'yellow-chair':
+      return LOFT_WALL_PPI_BY_ROOM[roomId];
+    default:
+      return assertNever(roomId);
+  }
+}
+
 /** Converts physical outer inches to pixels at a consistent pixels-per-inch ratio. */
 export function framePixelSize(
   work: Pick<FramedWork, 'widthInches' | 'heightInches'>,
@@ -701,8 +708,11 @@ export function framePixelSize(
 
 /** Percentage box of a hung work on the 16:9 room stage, centered on its hang point. */
 export function frameWallBox(
-  work: Pick<FramedWork, 'widthInches' | 'heightInches' | 'hangLeftPercent' | 'hangTopPercent'>,
-  ppi: number = LOFT_WALL_PPI,
+  work: Pick<
+    FramedWork,
+    'widthInches' | 'heightInches' | 'hangLeftPercent' | 'hangTopPercent' | 'roomId'
+  >,
+  ppi: number = work.roomId ? wallPpiForRoom(work.roomId) : LOFT_WALL_PPI,
 ): WallBox {
   const px = framePixelSize(work, ppi);
   const widthPercent = Number(((px.widthPx / LOFT_STAGE_WIDTH) * 100).toFixed(2));
@@ -744,33 +754,6 @@ export function formatDimensionsInches(
   return `${work.heightInches}″ × ${work.widthInches}″ (L × W)`;
 }
 
-/** Resolves the window lighting mood from the visitor's local wall-clock hour. */
-export function resolveLightingFromDate(now: Date): LightingMood {
-  const hour = now.getHours() + now.getMinutes() / 60;
-  if (hour >= 5 && hour < 15) return 'morning';
-  if (hour >= 15 && hour < 19.5) return 'golden-hour';
-  return 'evening';
-}
-
-/** Resolves the active lighting mood from either `auto` (local clock) or a manual preview toggle. */
-export function resolveActiveLighting(
-  preference: LightingPreference,
-  now: Date,
-): LightingMood {
-  switch (preference) {
-    case 'auto':
-      return resolveLightingFromDate(now);
-    case 'morning':
-      return 'morning';
-    case 'golden-hour':
-      return 'golden-hour';
-    case 'evening':
-      return 'evening';
-    default:
-      return assertNever(preference);
-  }
-}
-
 export function roomLabel(roomId: LoftRoomId): string {
   switch (roomId) {
     case 'blue-living':
@@ -784,42 +767,12 @@ export function roomLabel(roomId: LoftRoomId): string {
   }
 }
 
-export function lightingMoodLabel(mood: LightingMood): string {
-  switch (mood) {
-    case 'morning':
-      return 'Morning';
-    case 'golden-hour':
-      return 'Golden Hour';
-    case 'evening':
-      return 'Evening';
-    default:
-      return assertNever(mood);
-  }
-}
-
-export function lightingPreferenceLabel(pref: LightingPreference): string {
-  switch (pref) {
-    case 'auto':
-      return 'Auto';
-    case 'morning':
-      return 'Morning';
-    case 'golden-hour':
-      return 'Golden Hour';
-    case 'evening':
-      return 'Evening';
-    default:
-      return assertNever(pref);
-  }
-}
-
 export function frameFinishLabel(finish: FrameFinish): string {
   switch (finish) {
     case 'matte-black':
       return 'Matte Black';
     case 'studio-white':
       return 'Studio White';
-    case 'acrylic':
-      return 'Acrylic';
     default:
       return assertNever(finish);
   }

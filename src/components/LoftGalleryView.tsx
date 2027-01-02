@@ -10,26 +10,18 @@ import {
 import {
   DEFAULT_FRAME_FINISH,
   DEFAULT_ROOM_ID,
-  FRAME_FINISHES,
-  LIGHTING_PREFERENCES,
   LOFT_ROOMS,
-  LOFT_ROOM_ORDER,
   LOFT_STAGE_HEIGHT,
   LOFT_STAGE_WIDTH,
   buildWorkInquiryNotes,
   defaultHighlightedWorkId,
   formatDimensionsInches,
-  frameFinishLabel,
   framePixelSize,
   framedFormatLabel,
-  lightingMoodLabel,
-  lightingPreferenceLabel,
-  resolveActiveLighting,
-  toInquiryPhoto,
+  wallPpiForRoom,
   worksForRoom,
   type FrameFinish,
   type FramedWork,
-  type LightingPreference,
   type LoftRoomId,
 } from '../framed-wall';
 import {
@@ -43,25 +35,16 @@ import FramedArtwork from './FramedArtwork';
 import LoftInspectModal from './LoftInspectModal';
 
 const ContactModal = lazy(() => import('./ContactModal'));
-const InquiryModal = lazy(() => import('./InquiryModal'));
 
-export interface LoftGalleryViewProps {
-  /** Injectable clock for deterministic time-of-day tests and previews. */
-  now?: Date;
-}
-
-export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
-  const [clock, setClock] = useState<Date>(() => now ?? new Date());
+export default function LoftGalleryView() {
   const [activeRoomId, setActiveRoomId] = useState<LoftRoomId>(DEFAULT_ROOM_ID);
   const [highlightedWorkId, setHighlightedWorkId] = useState<string>(() =>
     defaultHighlightedWorkId(DEFAULT_ROOM_ID),
   );
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [lightingPref, setLightingPref] = useState<LightingPreference>('auto');
   const [finish, setFinish] = useState<FrameFinish>(DEFAULT_FRAME_FINISH);
 
   const [inspectedWork, setInspectedWork] = useState<FramedWork | null>(null);
-  const [inquiryWork, setInquiryWork] = useState<FramedWork | null>(null);
   const [contactWork, setContactWork] = useState<FramedWork | null>(null);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -70,15 +53,6 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const swipeConsumedRef = useRef(false);
   const transitionTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (now) {
-      setClock(now);
-      return undefined;
-    }
-    const id = window.setInterval(() => setClock(new Date()), 60_000);
-    return () => window.clearInterval(id);
-  }, [now]);
 
   useEffect(() => {
     return () => {
@@ -95,12 +69,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
     [roomWorks, highlightedWorkId],
   );
 
-  const activeLighting = useMemo(
-    () => resolveActiveLighting(lightingPref, clock),
-    [lightingPref, clock],
-  );
-
-  const modalOpen = Boolean(inspectedWork || inquiryWork || contactWork);
+  const modalOpen = Boolean(inspectedWork || contactWork);
   const canGoPrev = neighborRoomId(activeRoomId, 'left') !== null;
   const canGoNext = neighborRoomId(activeRoomId, 'right') !== null;
 
@@ -233,45 +202,17 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
       data-testid="loft-gallery"
       data-ground="grain-paper"
       data-room={activeRoomId}
-      data-lighting={activeLighting}
       data-finish={finish}
       className="loft-gallery mx-auto w-full max-w-6xl px-3 pb-6 pt-3 sm:px-6 sm:pt-4"
       aria-label="Swipeable pixel-art Blue Living Room, Two-Story Loft, and Yellow Chair Room"
     >
-      <nav aria-label="Rooms" className="mb-3 grid grid-cols-3 gap-2">
-        {LOFT_ROOM_ORDER.map((roomId) => {
-          const room = LOFT_ROOMS[roomId];
-          const isCurrent = roomId === activeRoomId;
-          const count = worksForRoom(roomId).length;
-          return (
-            <button
-              key={roomId}
-              type="button"
-              data-testid={`room-tab-${roomId}`}
-              aria-current={isCurrent ? 'page' : undefined}
-              onClick={() => enterRoom(roomId)}
-              className={`rpg-chip flex min-h-11 flex-col items-start justify-center px-2.5 py-1.5 text-left font-mono sm:flex-row sm:items-center sm:justify-between sm:px-3.5 ${
-                isCurrent ? 'rpg-chip--active' : ''
-              }`}
-            >
-              <span className="text-[0.65rem] font-bold uppercase tracking-[0.09em] sm:text-[0.72rem]">
-                {isCurrent ? `▶ ${room.number} · ${room.name}` : `${room.number} · ${room.name}`}
-              </span>
-              <span className="hidden text-[0.6rem] uppercase tracking-[0.08em] opacity-80 md:inline">
-                {count} works
-              </span>
-            </button>
-          );
-        })}
-      </nav>
-
       <div
         ref={stageRef}
         data-testid="loft-stage"
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
-        className={`loft-stage loft-stage--${activeLighting} relative aspect-[16/9] w-full cursor-grab overflow-hidden border-[3px] border-[#1a1714] bg-[#1a1714] shadow-[4px_4px_0_rgba(26,23,20,0.45)] active:cursor-grabbing`}
+        className="loft-stage relative aspect-[16/9] w-full cursor-grab overflow-hidden border-[3px] border-[#1a1714] bg-[#1a1714] shadow-[4px_4px_0_rgba(26,23,20,0.45)] active:cursor-grabbing"
       >
           <img
             src={activeRoom.backdropSrc}
@@ -280,22 +221,8 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
             className="loft-stage__backdrop pointer-events-none block h-full w-full select-none object-cover"
           />
 
-          <div
-            aria-hidden="true"
-            data-testid="loft-lighting-layer"
-            className={`loft-light-layer loft-light-layer--${activeLighting} pointer-events-none absolute inset-0 z-10`}
-          >
-            <span className="loft-window-glow loft-window-glow--left" />
-            <span className="loft-window-glow loft-window-glow--right" />
-            <span className="loft-sunbeam loft-sunbeam--left" />
-            <span className="loft-sunbeam loft-sunbeam--right" />
-            <span className="loft-lamp-pool loft-lamp-pool--left" />
-            <span className="loft-lamp-pool loft-lamp-pool--center" />
-            <span className="loft-lamp-pool loft-lamp-pool--right" />
-          </div>
-
           {roomWorks.map((work) => {
-            const px = framePixelSize(work);
+            const px = framePixelSize(work, wallPpiForRoom(work.roomId));
             const widthPercent = Number(((px.widthPx / LOFT_STAGE_WIDTH) * 100).toFixed(2));
             const heightPercent = Number(((px.heightPx / LOFT_STAGE_HEIGHT) * 100).toFixed(2));
             const isHighlighted = highlightedWork?.id === work.id;
@@ -391,7 +318,7 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
         </button>
       </div>
 
-      <div className="mt-3.5 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,0.9fr)]">
+      <div className="mt-3.5">
         <div className="rpg-panel flex flex-col justify-between gap-2.5 p-3.5 sm:p-4">
           {highlightedWork ? (
             <>
@@ -430,81 +357,6 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
             Swipe or ◀ ▶ · arrows change rooms · tap a picture to highlight, tap again to enlarge
           </p>
         </div>
-
-        <div className="rpg-panel flex flex-col justify-between gap-2 p-3.5 sm:p-4">
-          <div className="flex items-center justify-between font-mono text-[0.66rem] font-bold uppercase tracking-[0.14em] text-[#4a453e]">
-            <span>Window Light</span>
-            <span className="text-[#a63c32]">{lightingMoodLabel(activeLighting)}</span>
-          </div>
-          <div
-            role="group"
-            aria-label="Window lighting mood"
-            className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-2"
-          >
-            {LIGHTING_PREFERENCES.map((pref) => (
-              <button
-                key={pref}
-                type="button"
-                data-testid={`lighting-toggle-${pref}`}
-                aria-pressed={lightingPref === pref}
-                onClick={() => setLightingPref(pref)}
-                className={`rpg-chip min-h-9 px-2 py-1.5 font-mono text-[0.66rem] font-bold uppercase tracking-[0.07em] ${
-                  lightingPref === pref ? 'rpg-chip--active' : ''
-                }`}
-              >
-                {lightingPref === pref ? `▶ ${lightingPreferenceLabel(pref)}` : lightingPreferenceLabel(pref)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="rpg-panel flex flex-col justify-between gap-2 p-3.5 sm:p-4">
-          <div className="flex items-center justify-between font-mono text-[0.66rem] font-bold uppercase tracking-[0.14em] text-[#4a453e]">
-            <span>Frame Finish</span>
-            <span className="text-[#a63c32]">{frameFinishLabel(finish)}</span>
-          </div>
-          <div role="group" aria-label="Frame finish" className="grid grid-cols-3 gap-1.5">
-            {FRAME_FINISHES.map((option) => (
-              <button
-                key={option}
-                type="button"
-                data-testid={`finish-toggle-${option}`}
-                aria-pressed={finish === option}
-                onClick={() => setFinish(option)}
-                className={`rpg-chip flex min-h-9 items-center justify-center gap-1.5 px-2 py-1.5 font-mono text-[0.64rem] font-bold uppercase tracking-[0.06em] ${
-                  finish === option ? 'rpg-chip--active' : ''
-                }`}
-              >
-                <span className={`loft-swatch loft-swatch--${option}`} aria-hidden="true" />
-                <span>{frameFinishLabel(option)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {roomWorks.map((work) => {
-          const isHighlighted = highlightedWork?.id === work.id;
-          return (
-            <button
-              key={work.id}
-              type="button"
-              data-testid={`work-quick-jump-${work.slotIndex}`}
-              onClick={() => selectOrInspect(work)}
-              className={`rpg-chip flex min-h-11 items-center justify-between gap-2 px-3 py-2 text-left font-mono text-[0.65rem] font-bold uppercase tracking-[0.07em] ${
-                isHighlighted ? 'rpg-chip--active' : ''
-              }`}
-            >
-              <span className="truncate">
-                {String(work.slotIndex).padStart(2, '0')} · {work.title}
-              </span>
-              <span className="shrink-0 opacity-80">
-                {work.heightInches}″×{work.widthInches}″
-              </span>
-            </button>
-          );
-        })}
       </div>
 
       {inspectedWork && (
@@ -513,25 +365,11 @@ export default function LoftGalleryView({ now }: LoftGalleryViewProps) {
           finish={finish}
           onFinishChange={setFinish}
           onClose={() => setInspectedWork(null)}
-          onInquire={(work) => {
-            setInspectedWork(null);
-            setInquiryWork(work);
-          }}
           onContact={(work) => {
             setInspectedWork(null);
             setContactWork(work);
           }}
         />
-      )}
-
-      {inquiryWork && (
-        <Suspense fallback={null}>
-          <InquiryModal
-            photo={toInquiryPhoto(inquiryWork)}
-            initialNotes={buildWorkInquiryNotes(inquiryWork, finish)}
-            onClose={() => setInquiryWork(null)}
-          />
-        </Suspense>
       )}
 
       {contactWork && (

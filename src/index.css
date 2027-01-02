@@ -368,144 +368,6 @@ img {
 .loft-stage__backdrop {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  transition: filter 420ms ease;
-}
-
-.loft-stage--morning .loft-stage__backdrop {
-  filter: brightness(1.24) contrast(1.01) saturate(0.98);
-}
-
-.loft-stage--golden-hour .loft-stage__backdrop {
-  filter: brightness(1.16) sepia(0.22) saturate(1.26);
-}
-
-.loft-stage--evening .loft-stage__backdrop {
-  filter: brightness(0.86) contrast(1.08) saturate(0.92);
-}
-
-.loft-window-glow,
-.loft-sunbeam,
-.loft-lamp-pool {
-  position: absolute;
-  pointer-events: none;
-  transition: opacity 420ms ease;
-}
-
-.loft-window-glow--left {
-  left: 1%;
-  top: 4%;
-  width: 14%;
-  height: 27%;
-  border-radius: 50% 50% 10% 10%;
-  filter: blur(12px);
-}
-
-.loft-window-glow--right {
-  right: 1%;
-  top: 4%;
-  width: 14%;
-  height: 27%;
-  border-radius: 50% 50% 10% 10%;
-  filter: blur(12px);
-}
-
-.loft-sunbeam--left {
-  left: -4%;
-  top: 6%;
-  width: 58%;
-  height: 86%;
-  filter: blur(26px);
-  mask-image: radial-gradient(ellipse 75% 70% at 22% 18%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 48%, transparent 82%);
-}
-
-.loft-sunbeam--right {
-  right: -4%;
-  top: 6%;
-  width: 58%;
-  height: 86%;
-  filter: blur(26px);
-  mask-image: radial-gradient(ellipse 75% 70% at 78% 18%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 48%, transparent 82%);
-}
-
-.loft-lamp-pool {
-  width: 28%;
-  height: 50%;
-  top: 14%;
-  border-radius: 50%;
-  filter: blur(22px);
-  opacity: 0;
-}
-
-.loft-lamp-pool--left {
-  left: 18%;
-}
-
-.loft-lamp-pool--center {
-  left: 36%;
-}
-
-.loft-lamp-pool--right {
-  right: 18%;
-}
-
-.loft-light-layer--morning .loft-window-glow {
-  background: radial-gradient(circle, rgba(232, 245, 255, 0.52) 0%, transparent 72%);
-  opacity: 0.9;
-}
-
-.loft-light-layer--morning .loft-sunbeam {
-  background: linear-gradient(
-    140deg,
-    rgba(242, 248, 255, 0.24) 0%,
-    rgba(255, 246, 224, 0.1) 46%,
-    transparent 82%
-  );
-  opacity: 0.95;
-}
-
-.loft-light-layer--golden-hour .loft-window-glow {
-  background: radial-gradient(circle, rgba(255, 192, 86, 0.72) 0%, rgba(255, 134, 52, 0.25) 55%, transparent 78%);
-  opacity: 1;
-}
-
-.loft-light-layer--golden-hour .loft-sunbeam {
-  background: linear-gradient(
-    136deg,
-    rgba(255, 190, 84, 0.28) 0%,
-    rgba(240, 136, 56, 0.12) 52%,
-    transparent 84%
-  );
-  opacity: 1;
-}
-
-.loft-light-layer--golden-hour .loft-lamp-pool {
-  background: radial-gradient(ellipse at top, rgba(255, 206, 128, 0.24) 0%, transparent 72%);
-  opacity: 0.45;
-}
-
-.loft-light-layer--evening .loft-window-glow {
-  background: radial-gradient(circle, rgba(54, 82, 152, 0.58) 0%, rgba(22, 32, 68, 0.25) 60%, transparent 80%);
-  opacity: 1;
-}
-
-.loft-light-layer--evening .loft-sunbeam {
-  background: linear-gradient(
-    138deg,
-    rgba(68, 96, 168, 0.2) 0%,
-    rgba(30, 44, 92, 0.08) 50%,
-    transparent 82%
-  );
-  opacity: 0.75;
-}
-
-.loft-light-layer--evening .loft-lamp-pool {
-  background: radial-gradient(
-    ellipse at top,
-    rgba(255, 196, 102, 0.48) 0%,
-    rgba(232, 140, 56, 0.18) 48%,
-    transparent 76%
-  );
-  opacity: 1;
 }
 
 /* Straight-on eye-level back-wall mounts matching room-scale-sofa.jpg */
@@ -555,26 +417,10 @@ img {
     0 8px 16px rgba(16, 12, 8, 0.28);
 }
 
-.loft-frame--acrylic {
-  border-radius: 11px;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(214, 230, 238, 0.28) 42%, rgba(255, 255, 255, 0.5) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(90, 120, 140, 0.22),
-    0 12px 22px rgba(10, 8, 6, 0.4);
-}
-
 .loft-mat {
   background: #f4f1ea;
   border-radius: 2px;
   box-shadow: inset 0 0 3px rgba(30, 24, 18, 0.22);
-}
-
-.loft-frame--acrylic .loft-mat {
-  background: transparent;
-  box-shadow: none;
 }
 
 .loft-aperture {
@@ -582,13 +428,6 @@ img {
   box-shadow:
     inset 1.5px 1.5px 3px rgba(0, 0, 0, 0.36),
     0 0 0 1px rgba(145, 134, 118, 0.45);
-}
-
-.loft-frame--acrylic .loft-aperture {
-  border-radius: 7px;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
-    0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .loft-swatch {
@@ -609,11 +448,6 @@ img {
 
 .loft-swatch--studio-white {
   background: linear-gradient(135deg, #f7f4ee, #d8d2c6);
-}
-
-.loft-swatch--acrylic {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), #c5d7e2);
-  border-radius: 3px;
 }
 
 /* Highlight brackets for the selected framed work */

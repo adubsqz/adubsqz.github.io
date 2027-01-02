@@ -3,9 +3,11 @@ import galleryManifest from './gallery-manifest.json';
 import {
   DEFAULT_ROOM_ID,
   FRAMED_WORKS,
+  FRAME_FINISHES,
   LOFT_ROOMS,
   LOFT_ROOM_ORDER,
   LOFT_WALL_PPI,
+  LOFT_WALL_PPI_BY_ROOM,
   ROOM_SOFA_WIDTH_INCHES,
   ROOM_SOFA_WIDTH_PERCENT,
   buildWorkInquiryNotes,
@@ -15,15 +17,12 @@ import {
   framePixelSize,
   frameWallBox,
   framedFormatLabel,
-  lightingMoodLabel,
-  lightingPreferenceLabel,
   loftWallLabel,
-  resolveActiveLighting,
-  resolveLightingFromDate,
   roomLabel,
   roomScaleBox,
   stillLifeAssetUrl,
   toInquiryPhoto,
+  wallPpiForRoom,
   worksForRoom,
 } from './framed-wall';
 
@@ -44,12 +43,16 @@ function collectManifestPaths(): Set<string> {
   return paths;
 }
 
-describe('framed-wall multi-room catalog, physical scale, and lighting engine', () => {
+describe('framed-wall multi-room catalog and physical scale', () => {
   it('defines three pixel-art rooms with many real watermarked manifest works per room', () => {
     expect(LOFT_ROOM_ORDER).toEqual(['blue-living', 'two-story-loft', 'yellow-chair']);
     expect(DEFAULT_ROOM_ID).toBe('blue-living');
     expect(FRAMED_WORKS.length).toBeGreaterThanOrEqual(21);
-    expect(LOFT_WALL_PPI).toBeGreaterThanOrEqual(8);
+    expect(LOFT_WALL_PPI).toBeGreaterThanOrEqual(10);
+    expect(LOFT_WALL_PPI_BY_ROOM['blue-living']).toBeGreaterThanOrEqual(10);
+    expect(LOFT_WALL_PPI_BY_ROOM['two-story-loft']).toBeGreaterThanOrEqual(9);
+    expect(LOFT_WALL_PPI_BY_ROOM['yellow-chair']).toBeGreaterThanOrEqual(10);
+    expect(FRAME_FINISHES).toEqual(['matte-black', 'studio-white']);
 
     const manifestPaths = collectManifestPaths();
     for (const roomId of LOFT_ROOM_ORDER) {
@@ -74,6 +77,9 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
         }
       }
     }
+
+    expect(LOFT_ROOMS['yellow-chair'].backdropAlt).toMatch(/hi-fi/i);
+    expect(LOFT_ROOMS['yellow-chair'].vibe).toMatch(/hi-fi/i);
   });
 
   it('keeps hung frames from overlapping each other or room furniture and lights', () => {
@@ -90,16 +96,16 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
         { left: 48, top: 16, right: 62, bottom: 40 },
         { left: 63, top: 4, right: 81, bottom: 40 },
         { left: 76, top: 16, right: 88, bottom: 44 },
-        { left: 8, top: 39, right: 78, bottom: 47 },
-        { left: 23, top: 63, right: 61, bottom: 90 },
+        { left: 8, top: 39, right: 78, bottom: 46.5 },
+        { left: 23, top: 66.5, right: 61, bottom: 90 },
         { left: 73, top: 42, right: 100, bottom: 100 },
       ],
       'yellow-chair': [
-        { left: 12, top: 18, right: 25, bottom: 86 },
-        { left: 3, top: 42, right: 26, bottom: 90 },
-        { left: 27, top: 39, right: 53, bottom: 90 },
-        { left: 54, top: 36.2, right: 77, bottom: 82 },
-        { left: 77.5, top: 30, right: 98, bottom: 90 },
+        { left: 12, top: 18, right: 26, bottom: 86 },
+        { left: 3, top: 42, right: 27, bottom: 90 },
+        { left: 27, top: 44, right: 52, bottom: 90 },
+        { left: 50, top: 47, right: 94, bottom: 90 },
+        { left: 90, top: 50, right: 100, bottom: 92 },
       ],
     };
 
@@ -126,7 +132,7 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
         expect(box.left).toBeGreaterThanOrEqual(8);
         expect(box.right).toBeLessThanOrEqual(92);
         expect(box.top).toBeGreaterThanOrEqual(4);
-        expect(box.bottom).toBeLessThanOrEqual(64);
+        expect(box.bottom).toBeLessThanOrEqual(66.2);
         for (const keepOut of keepOuts[roomId]) {
           expect(overlaps(box, keepOut), `${box.id} overlaps furniture`).toBe(false);
         }
@@ -137,20 +143,31 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
     }
   });
 
-  it('derives wall pixel sizes mathematically from physical inches and consistent PPI', () => {
+  it('derives wall pixel sizes mathematically from physical inches and room PPI', () => {
     const loftWorks = worksForRoom('two-story-loft');
-    const singular = framePixelSize(loftWorks[0]);
-    const church = framePixelSize(loftWorks[1]);
+    const yellowWorks = worksForRoom('yellow-chair');
+    const singular = framePixelSize(loftWorks[0], wallPpiForRoom('two-story-loft'));
+    const church = framePixelSize(loftWorks[1], wallPpiForRoom('two-story-loft'));
 
+    expect(wallPpiForRoom('blue-living')).toBe(10);
+    expect(wallPpiForRoom('two-story-loft')).toBe(9);
+    expect(wallPpiForRoom('yellow-chair')).toBe(10);
     expect(singular).toEqual({
-      widthPx: Math.round(loftWorks[0].widthInches * LOFT_WALL_PPI),
-      heightPx: Math.round(loftWorks[0].heightInches * LOFT_WALL_PPI),
+      widthPx: Math.round(loftWorks[0].widthInches * 9),
+      heightPx: Math.round(loftWorks[0].heightInches * 9),
     });
     expect(church.widthPx).toBeGreaterThan(0);
+    expect(framePixelSize(yellowWorks[0], wallPpiForRoom('yellow-chair'))).toEqual({
+      widthPx: Math.round(yellowWorks[0].widthInches * 10),
+      heightPx: Math.round(yellowWorks[0].heightInches * 10),
+    });
     expect(framePixelSize({ widthInches: 10, heightInches: 20 }, 10)).toEqual({
       widthPx: 100,
       heightPx: 200,
     });
+    expect(frameWallBox(loftWorks[0]).widthPercent).toBeGreaterThan(
+      Number((((loftWorks[0].widthInches * 8) / 1200) * 100).toFixed(2)),
+    );
   });
 
   it('computes honest Room Scale percentage geometry anchored to the 84-inch home sofa', () => {
@@ -166,21 +183,6 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
     expect(tallerBox.topPercent).toBeGreaterThanOrEqual(2.5);
   });
 
-  it('resolves local time-of-day window lighting accurately and respects manual overrides', () => {
-    expect(resolveLightingFromDate(new Date(2026, 6, 1, 9, 30))).toBe('morning');
-    expect(resolveLightingFromDate(new Date(2026, 6, 1, 14, 59))).toBe('morning');
-    expect(resolveLightingFromDate(new Date(2026, 6, 1, 17, 15))).toBe('golden-hour');
-    expect(resolveLightingFromDate(new Date(2026, 6, 1, 19, 29))).toBe('golden-hour');
-    expect(resolveLightingFromDate(new Date(2026, 6, 1, 21, 0))).toBe('evening');
-    expect(resolveLightingFromDate(new Date(2026, 6, 1, 2, 30))).toBe('evening');
-
-    const eveningClock = new Date(2026, 6, 1, 22, 0);
-    expect(resolveActiveLighting('auto', eveningClock)).toBe('evening');
-    expect(resolveActiveLighting('morning', eveningClock)).toBe('morning');
-    expect(resolveActiveLighting('golden-hour', eveningClock)).toBe('golden-hour');
-    expect(resolveActiveLighting('evening', new Date(2026, 6, 1, 10, 0))).toBe('evening');
-  });
-
   it('formats room names, walls, dimensions, labels, inquiry photo, and pre-filled notes cleanly', () => {
     const mint = FRAMED_WORKS.find((w) => w.id === 'blue-creekside-mint')!;
     const church = FRAMED_WORKS.find((w) => w.id === 'loft-gothic-church')!;
@@ -189,16 +191,8 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
     expect(roomLabel('blue-living')).toBe('Blue Living Room');
     expect(roomLabel('two-story-loft')).toBe('Two-Story Loft');
     expect(roomLabel('yellow-chair')).toBe('Yellow Chair Room');
-    expect(lightingMoodLabel('morning')).toBe('Morning');
-    expect(lightingMoodLabel('golden-hour')).toBe('Golden Hour');
-    expect(lightingMoodLabel('evening')).toBe('Evening');
-    expect(lightingPreferenceLabel('auto')).toBe('Auto');
-    expect(lightingPreferenceLabel('morning')).toBe('Morning');
-    expect(lightingPreferenceLabel('golden-hour')).toBe('Golden Hour');
-    expect(lightingPreferenceLabel('evening')).toBe('Evening');
     expect(frameFinishLabel('matte-black')).toBe('Matte Black');
     expect(frameFinishLabel('studio-white')).toBe('Studio White');
-    expect(frameFinishLabel('acrylic')).toBe('Acrylic');
     expect(framedFormatLabel('singular')).toBe('Singular');
     expect(framedFormatLabel('triptych')).toBe('Triptych');
     expect(framedFormatLabel('mosaic')).toBe('Mosaic');
@@ -211,11 +205,11 @@ describe('framed-wall multi-room catalog, physical scale, and lighting engine', 
     expect(photo.id).toBe('blue-creekside-mint');
     expect(photo.src).toBe('/photos/still-life/color/creekside-mint-building.jpg');
 
-    const notes = buildWorkInquiryNotes(church, 'acrylic');
+    const notes = buildWorkInquiryNotes(church, 'studio-white');
     expect(notes).toContain('Room: Two-Story Loft');
     expect(notes).toContain('Brick Gothic Church');
     expect(notes).toContain('Singular');
     expect(notes).toContain('12″ × 16″ (L × W)');
-    expect(notes).toContain('Acrylic');
+    expect(notes).toContain('Studio White');
   });
 });

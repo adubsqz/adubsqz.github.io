@@ -6,14 +6,13 @@ import LoftGalleryView from './LoftGalleryView';
 import LoftInspectModal from './LoftInspectModal';
 
 describe('LoftGalleryView', () => {
-  it('renders the Blue Living Room with many watermarked manifest works, swipe controls, and local lighting', () => {
-    const morning = new Date(2026, 6, 1, 9, 30);
-    render(<LoftGalleryView now={morning} />);
+  it('renders the Blue Living Room with watermarked works and swipe controls, without room tabs or lighting', () => {
+    render(<LoftGalleryView />);
 
     const gallery = screen.getByTestId('loft-gallery');
     expect(gallery).toHaveAttribute('data-ground', 'grain-paper');
     expect(gallery).toHaveAttribute('data-room', 'blue-living');
-    expect(gallery).toHaveAttribute('data-lighting', 'morning');
+    expect(gallery).not.toHaveAttribute('data-lighting');
     expect(gallery).toHaveAttribute('data-finish', 'matte-black');
 
     const works = screen.getAllByTestId('loft-framed-work');
@@ -23,16 +22,22 @@ describe('LoftGalleryView', () => {
     expect(screen.getAllByTestId('framed-water-stamp').length).toBe(works.length);
     expect(screen.getByTestId('room-prev-btn')).toBeDisabled();
     expect(screen.getByTestId('room-next-btn')).not.toBeDisabled();
+    expect(screen.queryByRole('navigation', { name: /rooms/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/window light/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('lighting-toggle-auto')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('finish-toggle-matte-black')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('work-quick-jump-1')).not.toBeInTheDocument();
+    expect(screen.queryByText(/acrylic/i)).not.toBeInTheDocument();
   });
 
   it('switches cleanly between Blue Living Room, Two-Story Loft, and Yellow Chair Room', async () => {
     const user = userEvent.setup();
-    render(<LoftGalleryView now={new Date(2026, 6, 1, 16, 30)} />);
+    render(<LoftGalleryView />);
 
     const gallery = screen.getByTestId('loft-gallery');
     expect(gallery).toHaveAttribute('data-room', 'blue-living');
 
-    await user.click(screen.getByTestId('room-tab-two-story-loft'));
+    await user.click(screen.getByTestId('room-next-btn'));
     expect(gallery).toHaveAttribute('data-room', 'two-story-loft');
     expect(screen.getAllByTestId('loft-framed-work').length).toBeGreaterThanOrEqual(7);
     expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/02 · Two-Story Loft/i);
@@ -42,43 +47,18 @@ describe('LoftGalleryView', () => {
     await user.click(screen.getByTestId('room-next-btn'));
     expect(gallery).toHaveAttribute('data-room', 'yellow-chair');
     expect(screen.getByTestId('room-location-badge')).toHaveTextContent(/03 · Yellow Chair Room/i);
+    expect(screen.getByRole('img', { name: /hi-fi stereo/i })).toBeInTheDocument();
     expect(screen.getByTestId('room-next-btn')).toBeDisabled();
 
     await user.click(screen.getByTestId('room-prev-btn'));
     expect(gallery).toHaveAttribute('data-room', 'two-story-loft');
   });
 
-  it('toggles time-of-day window lighting and frame finish live', async () => {
+  it('opens a larger inspect dialog with two finishes, no Buy now, and purchase contact copy', async () => {
     const user = userEvent.setup();
-    render(<LoftGalleryView now={new Date(2026, 6, 1, 10, 0)} />);
+    render(<LoftGalleryView />);
 
-    const gallery = screen.getByTestId('loft-gallery');
-    expect(gallery).toHaveAttribute('data-lighting', 'morning');
-
-    await user.click(screen.getByTestId('lighting-toggle-golden-hour'));
-    expect(gallery).toHaveAttribute('data-lighting', 'golden-hour');
-
-    await user.click(screen.getByTestId('lighting-toggle-evening'));
-    expect(gallery).toHaveAttribute('data-lighting', 'evening');
-
-    await user.click(screen.getByTestId('lighting-toggle-auto'));
-    expect(gallery).toHaveAttribute('data-lighting', 'morning');
-
-    await user.click(screen.getByTestId('finish-toggle-matte-black'));
-    expect(gallery).toHaveAttribute('data-finish', 'matte-black');
-
-    await user.click(screen.getByTestId('finish-toggle-studio-white'));
-    expect(gallery).toHaveAttribute('data-finish', 'studio-white');
-
-    await user.click(screen.getByTestId('finish-toggle-acrylic'));
-    expect(gallery).toHaveAttribute('data-finish', 'acrylic');
-  });
-
-  it('highlights a picture, opens it larger, and connects Buy/Contact', async () => {
-    const user = userEvent.setup();
-    render(<LoftGalleryView now={new Date(2026, 6, 1, 17, 30)} />);
-
-    await user.click(screen.getByTestId('room-tab-two-story-loft'));
+    await user.click(screen.getByTestId('room-next-btn'));
     const works = screen.getAllByTestId('loft-framed-work');
     expect(works[0]).toHaveAttribute('data-highlighted', 'true');
 
@@ -91,22 +71,29 @@ describe('LoftGalleryView', () => {
     expect(within(dialog).getByTestId('inspect-dimensions')).toHaveTextContent('12″ × 16″ (L × W)');
     expect(within(dialog).getByTestId('inspect-format')).toHaveTextContent('Singular');
     expect(within(dialog).getByTestId('close-inspect-stage')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/two-story loft · wall/i)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/print quote/i)).not.toBeInTheDocument();
+    expect(within(dialog).queryByTestId('inspect-buy-now')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/acrylic/i)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/adubsqz@gmail\.com/i)).not.toBeInTheDocument();
+    expect(within(dialog).getByTestId('inspect-finish-matte-black')).toBeInTheDocument();
+    expect(within(dialog).getByTestId('inspect-finish-studio-white')).toBeInTheDocument();
+    expect(within(dialog).getByTestId('inspect-contact-me')).toHaveTextContent(
+      /contact me to purchase/i,
+    );
 
     await user.click(within(dialog).getByTestId('room-scale-toggle'));
     expect(within(dialog).getByTestId('room-scale-stage')).toBeInTheDocument();
     expect(within(dialog).getByTestId('room-scale-frame')).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole('button', { name: /^matte black$/i }));
-    expect(screen.getByTestId('loft-gallery')).toHaveAttribute('data-finish', 'matte-black');
-
-    await user.click(within(dialog).getByTestId('inspect-buy-now'));
-    expect(await screen.findByRole('dialog', { name: /request a print quote/i })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^cancel$/i }));
+    await user.click(within(dialog).getByTestId('inspect-finish-studio-white'));
+    expect(screen.getByTestId('loft-gallery')).toHaveAttribute('data-finish', 'studio-white');
 
     const loam = screen.getAllByTestId('loft-framed-work').find(
       (node) => node.getAttribute('data-work-id') === 'loft-loam-relief',
     );
     expect(loam).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: /close inspect dialog/i }));
     await user.click(loam!);
     await user.click(loam!);
     const secondDialog = await screen.findByTestId('loft-inspect-dialog');
@@ -118,7 +105,7 @@ describe('LoftGalleryView', () => {
   });
 
   it('supports arrow-key room changes, swipe, and highlight-then-open', async () => {
-    render(<LoftGalleryView now={new Date(2026, 6, 1, 18, 0)} />);
+    render(<LoftGalleryView />);
     const gallery = screen.getByTestId('loft-gallery');
     const stage = screen.getByTestId('loft-stage');
 
@@ -139,7 +126,7 @@ describe('LoftGalleryView', () => {
     expect(await screen.findByTestId('loft-inspect-dialog')).toBeInTheDocument();
   });
 
-  it('renders an external Buy now link when a piece defines buyUrl', () => {
+  it('keeps inspect purchase contact free of Buy now even when a piece defines buyUrl', () => {
     const workWithLink = {
       ...FRAMED_WORKS[0],
       buyUrl: 'https://www.etsy.com/listing/123456/loam-framed-print',
@@ -151,13 +138,11 @@ describe('LoftGalleryView', () => {
         onFinishChange={vi.fn()}
         onClose={vi.fn()}
         onContact={vi.fn()}
-        onInquire={vi.fn()}
       />,
     );
 
-    const buyLink = screen.getByTestId('inspect-buy-now');
-    expect(buyLink.tagName).toBe('A');
-    expect(buyLink).toHaveAttribute('href', workWithLink.buyUrl);
-    expect(buyLink).toHaveAttribute('target', '_blank');
+    expect(screen.queryByTestId('inspect-buy-now')).not.toBeInTheDocument();
+    expect(screen.getByTestId('inspect-contact-me')).toHaveTextContent(/contact me to purchase/i);
+    expect(screen.queryByText(/acrylic/i)).not.toBeInTheDocument();
   });
 });

@@ -6,10 +6,7 @@ import {
   formatDimensionsInches,
   frameFinishLabel,
   framedFormatLabel,
-  loftWallLabel,
-  roomLabel,
   roomScaleBox,
-  worksForRoom,
   type FrameFinish,
   type FramedWork,
 } from '../framed-wall';
@@ -22,7 +19,6 @@ export interface LoftInspectModalProps {
   onFinishChange: (finish: FrameFinish) => void;
   onClose: () => void;
   onContact: (work: FramedWork) => void;
-  onInquire: (work: FramedWork) => void;
 }
 
 export default function LoftInspectModal({
@@ -31,36 +27,23 @@ export default function LoftInspectModal({
   onFinishChange,
   onClose,
   onContact,
-  onInquire,
 }: LoftInspectModalProps) {
   const [roomScale, setRoomScale] = useState(false);
   const scaleBox = roomScaleBox(work);
-  const hasExternalBuyUrl = Boolean(work.buyUrl && work.buyUrl.trim().length > 0);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         data-testid="loft-inspect-dialog"
-        className="rpg-dialog fixed inset-x-3 left-3 right-3 top-1/2 z-[120] max-h-[92dvh] w-auto max-w-4xl translate-x-0 -translate-y-1/2 overflow-y-auto rounded-none p-0 sm:inset-x-auto sm:left-1/2 sm:right-auto sm:w-[calc(100%-2rem)] sm:-translate-x-1/2"
+        className="rpg-dialog fixed inset-x-2 left-2 right-2 top-1/2 z-[120] max-h-[96dvh] w-auto max-w-6xl translate-x-0 -translate-y-1/2 overflow-y-auto rounded-none p-0 sm:inset-x-auto sm:left-1/2 sm:right-auto sm:w-[min(72rem,calc(100%-1.5rem))] sm:-translate-x-1/2"
       >
         <div className="flex items-start justify-between gap-4 border-b-2 border-[#1a1714] bg-[#ebe3d4] px-4 py-3.5 sm:px-6">
           <DialogHeader className="min-w-0 space-y-1 text-left">
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-[#a63c32]">
-              <span>{roomLabel(work.roomId)}</span>
-              <span aria-hidden="true">·</span>
-              <span>{loftWallLabel(work.wall)}</span>
-              <span aria-hidden="true">·</span>
-              <span>{framedFormatLabel(work.format)}</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {String(work.slotIndex).padStart(2, '0')} / {String(worksForRoom(work.roomId).length).padStart(2, '0')}
-              </span>
-            </div>
-            <DialogTitle className="font-display text-xl font-semibold text-[#1a1714] sm:text-2xl">
+            <DialogTitle className="font-display text-2xl font-semibold text-[#1a1714] sm:text-3xl">
               {work.title}
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#4a453e] sm:text-sm">
-              {work.subtitle}
+            <DialogDescription className="sr-only">
+              Framed photograph {work.title}. Choose a frame finish, check room scale, or contact to purchase.
             </DialogDescription>
           </DialogHeader>
           <button
@@ -73,8 +56,7 @@ export default function LoftInspectModal({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 bg-[#f7f2e8] p-4 sm:p-6 md:grid-cols-[minmax(0,1.35fr)_minmax(15rem,1fr)]">
-          {/* Preview stage: Close-up framed original OR true-to-scale 84" sofa room preview */}
+        <div className="grid grid-cols-1 gap-5 bg-[#f7f2e8] p-4 sm:p-6 md:grid-cols-[minmax(0,1.45fr)_minmax(16rem,1fr)]">
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-[#4a453e]">
@@ -131,7 +113,7 @@ export default function LoftInspectModal({
             ) : (
               <div
                 data-testid="close-inspect-stage"
-                className="flex min-h-[16rem] items-center justify-center border-2 border-[#1a1714] bg-[#2a241f] p-5 sm:min-h-[21rem] sm:p-7"
+                className="flex min-h-[20rem] items-center justify-center border-2 border-[#1a1714] bg-[#2a241f] p-5 sm:min-h-[28rem] sm:p-8"
               >
                 <div
                   className="relative"
@@ -139,9 +121,9 @@ export default function LoftInspectModal({
                     aspectRatio: `${work.widthInches} / ${work.heightInches}`,
                     width:
                       work.widthInches >= work.heightInches
-                        ? 'min(100%, 26rem)'
-                        : `min(100%, ${Math.round((work.widthInches / work.heightInches) * 21)}rem)`,
-                    maxHeight: '21rem',
+                        ? 'min(100%, 38rem)'
+                        : `min(100%, ${Math.round((work.widthInches / work.heightInches) * 30)}rem)`,
+                    maxHeight: '32rem',
                   }}
                 >
                   <FramedArtwork work={work} finish={finish} variant="inspect" />
@@ -150,7 +132,6 @@ export default function LoftInspectModal({
             )}
           </div>
 
-          {/* RPG spec sheet & actions */}
           <div className="flex flex-col justify-between gap-4">
             <div className="space-y-4">
               <dl className="grid grid-cols-2 gap-2.5 border-2 border-[#1a1714] bg-[#f4efe6] p-3 font-mono text-xs">
@@ -186,7 +167,7 @@ export default function LoftInspectModal({
                     Glazing
                   </dt>
                   <dd className="mt-0.5 font-bold text-[#1a1714]">
-                    {finish === 'acrylic' ? 'Acrylic · Float Mount' : 'Matte · Zero Glare'}
+                    Matte · Zero Glare
                   </dd>
                 </div>
               </dl>
@@ -195,11 +176,12 @@ export default function LoftInspectModal({
                 <p className="mb-2 font-mono text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[#4a453e]">
                   Frame finish
                 </p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {FRAME_FINISHES.map((option) => (
                     <button
                       key={option}
                       type="button"
+                      data-testid={`inspect-finish-${option}`}
                       aria-pressed={finish === option}
                       onClick={() => onFinishChange(option)}
                       className={`rpg-chip min-h-10 px-2 py-1.5 font-mono text-[0.68rem] font-bold uppercase tracking-[0.06em] ${
@@ -220,37 +202,13 @@ export default function LoftInspectModal({
             </div>
 
             <div className="flex flex-col gap-2.5 border-t-2 border-[#1a1714] pt-4">
-              {hasExternalBuyUrl ? (
-                <a
-                  href={work.buyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="inspect-buy-now"
-                  className="rpg-action rpg-action--primary flex min-h-11 items-center justify-between px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.12em]"
-                >
-                  <span>▶ Buy now</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  data-testid="inspect-buy-now"
-                  onClick={() => onInquire(work)}
-                  className="rpg-action rpg-action--primary flex min-h-11 items-center justify-between px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.12em]"
-                >
-                  <span>▶ Buy now</span>
-                  <span className="text-[0.68rem] opacity-80">Print quote</span>
-                </button>
-              )}
-
               <button
                 type="button"
                 data-testid="inspect-contact-me"
                 onClick={() => onContact(work)}
-                className="rpg-action rpg-action--secondary flex min-h-11 items-center justify-between px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.12em]"
+                className="rpg-action rpg-action--primary flex min-h-11 items-center justify-center px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.12em]"
               >
-                <span>Contact me</span>
-                <span className="text-[0.68rem] opacity-70">adubsqz@gmail.com</span>
+                Contact me to purchase
               </button>
             </div>
           </div>
