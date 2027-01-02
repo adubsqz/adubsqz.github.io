@@ -3,7 +3,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VENV="${ROOT}/.venv-gallery"
 
-if [[ ! -x "${VENV}/bin/python" ]]; then
+if [[ ! -x "${VENV}/bin/pip" ]]; then
+  # A venv created without ensurepip (missing python3-venv) has bin/python but no pip.
+  rm -rf "${VENV}"
   if python3 -m venv "${VENV}" 2>/dev/null; then
     :
   elif command -v virtualenv >/dev/null 2>&1; then
