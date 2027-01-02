@@ -360,3 +360,195 @@ img {
   }
 }
 
+/* Swipeable pixel-art rooms (Work prototype on develop) */
+.loft-stage {
+  touch-action: pan-y;
+}
+
+.loft-stage__backdrop {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Straight-on eye-level back-wall mounts matching room-scale-sofa.jpg */
+.loft-wall-slot {
+  perspective: none;
+}
+
+.loft-wall-tilt {
+  transition: transform 180ms ease, filter 180ms ease;
+}
+
+.loft-wall-tilt--left,
+.loft-wall-tilt--center,
+.loft-wall-tilt--right {
+  transform: none;
+  filter: drop-shadow(0 8px 12px rgba(10, 8, 6, 0.42));
+}
+
+.loft-wall-slot:hover .loft-wall-tilt--center,
+.loft-wall-slot:focus-visible .loft-wall-tilt--center,
+.loft-wall-slot:hover .loft-wall-tilt--left,
+.loft-wall-slot:focus-visible .loft-wall-tilt--left,
+.loft-wall-slot:hover .loft-wall-tilt--right,
+.loft-wall-slot:focus-visible .loft-wall-tilt--right {
+  transform: scale(1.035);
+}
+
+/* Zero-glare virtual frames & archival mats */
+.loft-frame {
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.loft-frame--matte-black {
+  background: #1c1a18;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.16),
+    inset -1.5px -1.5px 0 rgba(0, 0, 0, 0.7),
+    0 8px 16px rgba(16, 12, 8, 0.38);
+}
+
+.loft-frame--studio-white {
+  background: linear-gradient(145deg, #f7f4ee 0%, #e4dfd4 48%, #f3efe7 100%);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.85),
+    inset -1.5px -1.5px 0 rgba(120, 112, 100, 0.35),
+    0 8px 16px rgba(16, 12, 8, 0.28);
+}
+
+.loft-mat {
+  background: #f4f1ea;
+  border-radius: 2px;
+  box-shadow: inset 0 0 3px rgba(30, 24, 18, 0.22);
+}
+
+.loft-aperture {
+  border-radius: 1px;
+  box-shadow:
+    inset 1.5px 1.5px 3px rgba(0, 0, 0, 0.36),
+    0 0 0 1px rgba(145, 134, 118, 0.45);
+}
+
+.loft-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #1a1714;
+  flex-shrink: 0;
+}
+
+.rpg-chip--active .loft-swatch {
+  border-color: #f7f2e8;
+}
+
+.loft-swatch--matte-black {
+  background: #1d1b19;
+}
+
+.loft-swatch--studio-white {
+  background: linear-gradient(135deg, #f7f4ee, #d8d2c6);
+}
+
+/* Highlight brackets for the selected framed work */
+.loft-select-brackets {
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+}
+
+.loft-select-brackets span {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: #f4c977;
+  border-style: solid;
+  filter: drop-shadow(1px 1px 0 rgba(26, 23, 20, 0.85));
+}
+
+.loft-select-brackets .tl { top: 0; left: 0; border-width: 3px 0 0 3px; }
+.loft-select-brackets .tr { top: 0; right: 0; border-width: 3px 3px 0 0; }
+.loft-select-brackets .bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
+.loft-select-brackets .br { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
+
+.loft-room-nav {
+  box-shadow: 2px 2px 0 rgba(26, 23, 20, 0.45);
+}
+
+.loft-transition-curtain {
+  background: #171412;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.loft-transition-curtain--active {
+  opacity: 0.78;
+}
+
+/* Elevated Pokemon/GBA double-bordered RPG panels, chips & action buttons */
+.rpg-panel,
+.rpg-dialog {
+  background: #f7f2e8;
+  color: #1a1714;
+  border: 3px solid #1a1714;
+  box-shadow:
+    inset 0 0 0 2.5px #f7f2e8,
+    inset 0 0 0 4.5px #1a1714,
+    3px 3px 0 rgba(26, 23, 20, 0.42);
+}
+
+.rpg-chip {
+  border: 2px solid #1a1714;
+  background: #f7f2e8;
+  color: #1a1714;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+}
+
+.rpg-chip:hover {
+  background: #ebe3d4;
+}
+
+.rpg-chip:focus-visible,
+.rpg-action:focus-visible {
+  outline: 2px solid #a63c32;
+  outline-offset: 2px;
+}
+
+.rpg-chip--active {
+  background: #1a1714;
+  color: #f7f2e8;
+  box-shadow: 2px 2px 0 #a63c32;
+}
+
+.rpg-chip--active:hover {
+  background: #2b2622;
+}
+
+.rpg-action {
+  border: 2.5px solid #1a1714;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.rpg-action--primary {
+  background: #1a1714;
+  color: #f7f2e8;
+  box-shadow: 3px 3px 0 #a63c32;
+}
+
+.rpg-action--primary:hover {
+  background: #2b2622;
+}
+
+.rpg-action--secondary {
+  background: #f7f2e8;
+  color: #1a1714;
+  box-shadow: 3px 3px 0 rgba(26, 23, 20, 0.28);
+}
+
+.rpg-action--secondary:hover {
+  background: #ebe3d4;
+}
+
